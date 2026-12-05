@@ -39,7 +39,6 @@ def main_menu(is_admin: bool = False) -> dict:
             {"text": "👥 Пригласить друга", "callback_data": "invite"},
             {"text": "❓ Помощь", "callback_data": "help"},
         ],
-        [{"text": "🎁 Бесплатный мини-пак", "callback_data": "free"}],
     ]
     if is_admin:
         rows.append([{"text": "⚙️ Админ-панель", "callback_data": "adm"}])
