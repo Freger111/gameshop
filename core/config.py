@@ -57,6 +57,10 @@ FREEKASSA_PORT = int(os.environ.get("FREEKASSA_PORT", "8080"))
 # FoxReload — оптовый поставщик цифровых товаров (дропшиппинг по API)
 FOXRELOAD_API_KEY = os.environ.get("FOXRELOAD_API_KEY", "")
 
+# FunPay — второй поставщик (неофициальный клиент, golden_key)
+FUNPAY_GOLDEN_KEY = os.environ.get("FUNPAY_GOLDEN_KEY", "")
+FUNPAY_METHOD = os.environ.get("FUNPAY_METHOD", "21")
+
 # Партнёрка Digiseller: продажа чужих цифровых товаров со своей витрины
 DIGISELLER_SELLER_ID = os.environ.get("DIGISELLER_SELLER_ID", "")
 DIGISELLER_API_KEY = os.environ.get("DIGISELLER_API_KEY", "")
