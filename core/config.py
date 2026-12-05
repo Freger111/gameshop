@@ -52,6 +52,7 @@ RETURN_URL = os.environ.get("RETURN_URL", "")
 
 FREEKASSA_ID = os.environ.get("FREEKASSA_ID", "")
 FREEKASSA_SECRET = os.environ.get("FREEKASSA_SECRET", "")
+FREEKASSA_PORT = int(os.environ.get("FREEKASSA_PORT", "8080"))
 
 # FoxReload — оптовый поставщик цифровых товаров (дропшиппинг по API)
 FOXRELOAD_API_KEY = os.environ.get("FOXRELOAD_API_KEY", "")
