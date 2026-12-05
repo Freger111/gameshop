@@ -72,7 +72,8 @@ def catalog(products: list[dict]) -> dict:
     rows = []
     for p in products:
         left = p.get("left", 0)
-        mark = "" if left > 0 else " · нет в наличии"
+        available = left > 0 or p.get("fox_id")
+        mark = "" if available else " · нет в наличии"
         rows.append([{"text": f"{p['title']} — {money(p['price'])}{mark}",
                       "callback_data": f"p:{p['id']}"}])
     rows.append([{"text": "🖼 Галерея с фото", "callback_data": "gal"}])
@@ -85,8 +86,9 @@ def catalog(products: list[dict]) -> dict:
 
 def product_card(product: dict) -> dict:
     left = product.get("left", 0)
+    available = left > 0 or product.get("fox_id")
     rows = []
-    if left > 0 and product.get("active"):
+    if available and product.get("active"):
         rows.append([{"text": f"💳 Купить за {money(product['price'])}",
                       "callback_data": f"buy:{product['id']}"}])
     else:
