@@ -596,6 +596,12 @@ class ShopBot:
             self.say(chat_id, "Заказ не найден.")
             return
         product = self.db.get_product(order["product_id"]) or {}
+        # FunPay: админ подтвердил оплату — покупаем лот в фоне
+        if product.get("funpay_id"):
+            self.say(chat_id, f"⏳ Заказ #{order_id}: закупаю на FunPay...")
+            threading.Thread(target=self._funpay_fulfill,
+                             args=(order_id, order, product), daemon=True).start()
+            return
         # дропшиппинг FoxReload: закупаем код у поставщика
         if product.get("fox_id"):
             from core import foxreload
