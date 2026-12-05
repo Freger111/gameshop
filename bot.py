@@ -634,6 +634,44 @@ class ShopBot:
         except Exception:
             pass
 
+    def on_fk_paid(self, order_id: int) -> None:
+        """FreeKassa подтвердила оплату — автоматически закупаем и выдаём товар."""
+        order = self.db.order(order_id)
+        if not order or order["status"] == STATUS_PAID:
+            return
+        product = self.db.get_product(order["product_id"]) or {}
+        # 1) дропшиппинг FoxReload: покупаем код на деньги клиента
+        if product.get("fox_id"):
+            from core import foxreload
+            status, codes = foxreload.buy(product["fox_id"], 1)
+            if status == "completed" and codes:
+                self.db.set_status(order_id, STATUS_PAID)
+                try:
+                    self.deliver_to_user(order["user_id"], order_id,
+                                         product.get("title", ""), "\n".join(codes))
+                    self.pay_referral(order)
+                except Exception:
+                    pass
+                self.notify_admins(f"💰 Автопродажа #{order_id}: {product.get('title')} "
+                                   f"(FoxReload)")
+                return
+            self.db.set_status(order_id, STATUS_AWAITING)
+            self.notify_admins(f"⚠️ Заказ #{order_id} оплачен, FoxReload: {status}")
+            return
+        # 2) обычный склад
+        result = self.db.deliver(order_id, charge_id=f"freekassa:{order_id}")
+        if result is None:
+            return
+        item, title, status = result
+        if status == STATUS_NO_STOCK:
+            self.notify_admins(f"⚠️ Заказ #{order_id} оплачен, но нет на складе")
+            return
+        try:
+            self.deliver_to_user(order["user_id"], order_id, title, item)
+            self.pay_referral(order)
+        except Exception:
+            pass
+
     def reject_payment(self, chat_id: int, admin_id: int, order_id: int) -> None:
         if not self.is_admin(admin_id):
             return
@@ -1046,5 +1084,8 @@ if __name__ == "__main__":
     except Exception as exc:
         print("seed:", exc)
     bot = ShopBot(Telegram(config.BOT_TOKEN), db, config.ADMIN_IDS)
+    if payments.freekassa_ready():
+        from core import fk_server
+        fk_server.start(bot)
     print("Магазин запущен. Ctrl+C — остановить.")
     bot.poll_forever()
