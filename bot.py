@@ -476,7 +476,7 @@ class ShopBot:
                   f"💰 <b>{kb.money(p['price'])}</b>"]
         if self.db.is_file_product(product_id):
             lines.append("📎 Цифровой товар · файл, выдача сразу")
-        elif p.get("fox_id"):
+        elif p.get("fox_id") or p.get("funpay_id"):
             lines.append("✅ В наличии · мгновенная выдача")
         else:
             lines.append(f"📦 В наличии: <b>{left}</b> шт.")
@@ -489,7 +489,7 @@ class ShopBot:
             self.say(chat_id, "Товар недоступен.", kb.back("catalog", "← Каталог"))
             return
         # дропшиппинг: наличие не зависит от локального склада
-        if not p.get("fox_id") and self.db.stock_left(product_id) <= 0:
+        if not (p.get("fox_id") or p.get("funpay_id")) and self.db.stock_left(product_id) <= 0:
             self.say(chat_id, "😔 Этот товар закончился. Загляните позже.",
                      kb.back("catalog", "← Каталог"))
             return
@@ -517,32 +517,7 @@ class ShopBot:
             parts.append(f"<b>К оплате: {kb.money(total)}</b>")
             breakdown = "\n".join(parts) + "\n\n"
 
-        if config.PAYMENT_MODE == "freekassa" and payments.freekassa_ready():
-            url = payments.freekassa_url(total, order_id)
-            if url:
-                self.say(chat_id,
-                         f"🧾 <b>Заказ #{order_id}</b>\n\n{p['title']}\n"
-                         f"{breakdown}"
-                         f"💳 Оплатите картой или через СБП.\n"
-                         f"После оплаты нажмите «Я оплатил» — товар выдастся автоматически.",
-                         kb.pay_link(url, order_id))
-                return
-            self.say(chat_id, "⚠️ Не удалось создать платёж, попробуйте позже.")
-
-        if config.PAYMENT_MODE == "yookassa" and payments.yookassa_ready():
-            url = payments.create_payment(total, order_id, p["title"])
-            if url:
-                self.say(chat_id,
-                         f"🧾 <b>Заказ #{order_id}</b>\n\n{p['title']}\n"
-                         f"{breakdown}"
-                         f"Оплатите картой или через СБП — товар придёт автоматически.",
-                         kb.pay_link(url, order_id))
-                threading.Thread(target=self._watch_payment, args=(order_id, user_id),
-                                 daemon=True).start()
-                return
-            self.say(chat_id, "⚠️ Не удалось создать платёж, попробуйте позже.")
-
-        # ручная оплата по реквизитам
+        # оплата только переводом (СБП/карта) — FreeKassa отключена
         lines = [f"🧾 <b>Заказ #{order_id}</b>", "",
                  f"Товар: {p['title']}"]
         if breakdown:
@@ -1127,8 +1102,5 @@ if __name__ == "__main__":
     except Exception as exc:
         print("seed:", exc)
     bot = ShopBot(Telegram(config.BOT_TOKEN), db, config.ADMIN_IDS)
-    if payments.freekassa_ready():
-        from core import fk_server
-        fk_server.start(bot)
     print("Магазин запущен. Ctrl+C — остановить.")
     bot.poll_forever()
