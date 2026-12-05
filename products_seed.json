@@ -1,0 +1,52 @@
+[
+  {
+    "title": "Telegram Premium 3 месяца",
+    "category": "Подписки",
+    "price": 1400,
+    "description": "Telegram Premium на 3 месяца. Код активации приходит автоматически после оплаты.",
+    "items": [],
+    "fox_id": "product_01m4859ng8f7r9gwmxe8wf"
+  },
+  {
+    "title": "Telegram Premium 6 месяцев",
+    "category": "Подписки",
+    "price": 1850,
+    "description": "Telegram Premium на 6 месяцев. Код активации приходит автоматически после оплаты.",
+    "items": []
+  },
+  {
+    "title": "Telegram Premium 12 месяцев",
+    "category": "Подписки",
+    "price": 3300,
+    "description": "Telegram Premium на 12 месяцев. Код активации приходит автоматически после оплаты.",
+    "items": []
+  },
+  {
+    "title": "Discord Nitro 1 месяц",
+    "category": "Подписки",
+    "price": 900,
+    "description": "Discord Nitro на 1 месяц (Global). Код активации приходит автоматически после оплаты.",
+    "items": []
+  },
+  {
+    "title": "Roblox 5000 Robux",
+    "category": "Игровая валюта",
+    "price": 15000,
+    "description": "5000 Robux для Roblox (Россия). Код приходит автоматически после оплаты.",
+    "items": []
+  },
+  {
+    "title": "Fortnite 800 V-Bucks",
+    "category": "Игровая валюта",
+    "price": 2700,
+    "description": "800 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
+    "items": []
+  },
+  {
+    "title": "Steam пополнение 1000 ₽",
+    "category": "Steam",
+    "price": 1250,
+    "description": "Пополнение баланса Steam на 1000 ₽ (Россия). Код приходит автоматически после оплаты.",
+    "items": []
+  }
+]
