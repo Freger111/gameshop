@@ -100,19 +100,20 @@ def banner() -> Path:
     return out
 
 
-def cover(name: str, price: str, accent) -> Path:
+def cover(name: str, sub: str, price: str, accent, filename: str) -> Path:
     size = 800
     img = gradient(size, size)
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([40, 40, size - 40, size - 40], radius=48,
                         outline=accent, width=5, fill=(20, 17, 36))
-    d.text((size // 2, 250), name, font=font(56), fill=WHITE, anchor="mm")
+    d.text((size // 2, 220), name, font=font(58), fill=WHITE, anchor="mm")
+    if sub:
+        d.text((size // 2, 300), sub, font=font(40, bold=False), fill=CYAN, anchor="mm")
     d.rounded_rectangle([170, 400, size - 170, 520], radius=30, fill=accent)
     d.text((size // 2, 460), price, font=font(64), fill=(18, 14, 30), anchor="mm")
     d.text((size // 2, 620), "автовыдача", font=font(34, bold=False), fill=CYAN, anchor="mm")
     d.text((size // 2, 680), "после оплаты", font=font(34, bold=False), fill=GREY, anchor="mm")
-    safe = "".join(c if c.isalnum() else "_" for c in name)
-    out = OUT / f"cover_{safe}.png"
+    out = OUT / filename
     img.save(out)
     return out
 
@@ -120,14 +121,17 @@ def cover(name: str, price: str, accent) -> Path:
 def main() -> int:
     print("аватар:", avatar())
     print("баннер:", banner())
-    for name, price, accent in [
-        ("Telegram Premium", "1400 ₽", ACC),
-        ("Discord Nitro", "900 ₽", (120, 140, 255)),
-        ("Roblox Robux", "15000 ₽", (255, 90, 90)),
-        ("Fortnite V-Bucks", "2700 ₽", (255, 200, 60)),
-        ("Steam", "1250 ₽", (100, 160, 255)),
-    ]:
-        print("обложка:", cover(name, price, accent))
+    covers = [
+        ("Telegram Premium", "3 месяца", "1400 ₽", ACC, "cover_tg3.png"),
+        ("Telegram Premium", "6 месяцев", "1850 ₽", ACC, "cover_tg6.png"),
+        ("Telegram Premium", "12 месяцев", "3300 ₽", ACC, "cover_tg12.png"),
+        ("Discord Nitro", "1 месяц", "900 ₽", (120, 140, 255), "cover_discord.png"),
+        ("Roblox", "5000 Robux", "15000 ₽", (255, 90, 90), "cover_roblox.png"),
+        ("Fortnite", "800 V-Bucks", "2700 ₽", (255, 200, 60), "cover_vbucks.png"),
+        ("Steam", "пополнение 1000 ₽", "1250 ₽", (100, 160, 255), "cover_steam.png"),
+    ]
+    for name, sub, price, accent, filename in covers:
+        print("обложка:", cover(name, sub, price, accent, filename))
     return 0
 
 
