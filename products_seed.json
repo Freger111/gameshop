@@ -173,5 +173,37 @@
     "description": "Подарочная карта Fortnite на 25 EUR (Epic Games, регион EU). Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_fortnitecard25.png",
     "fox_id": "product_01kx6q4dsxeh8rbr3f"
+  },
+  {
+    "title": "Fortnite Graffiti Revolution",
+    "category": "Наборы Fortnite",
+    "price": 590,
+    "description": "Набор скинов Fortnite: Graffiti Revolution. Код для Xbox (регион ЮАР). Внимание: нужен Xbox-аккаунт региона ЮАР.",
+    "photo": "assets/design/cover_fn_graffiti.png",
+    "fox_id": "product_01kba2j4x1f69bdmhrpw0kckv3"
+  },
+  {
+    "title": "Fortnite Raptor Royale",
+    "category": "Наборы Fortnite",
+    "price": 690,
+    "description": "Набор скинов Fortnite: Raptor Royale. Код для Xbox (регион ЮАР). Внимание: нужен Xbox-аккаунт региона ЮАР.",
+    "photo": "assets/design/cover_fn_raptor.png",
+    "fox_id": "product_01kba2j4x4ej0snmje0edx0zdm"
+  },
+  {
+    "title": "Fortnite Heartbreak Royale",
+    "category": "Наборы Fortnite",
+    "price": 790,
+    "description": "Набор скинов Fortnite: Heartbreak Royale. Код для Xbox (регион Аргентина). Внимание: нужен Xbox-аккаунт региона Аргентина.",
+    "photo": "assets/design/cover_fn_heartbreak.png",
+    "fox_id": "product_01kba2j4xfekg9zxtnraz7kyz4"
+  },
+  {
+    "title": "Fortnite Inferno's Quest Pack",
+    "category": "Наборы Fortnite",
+    "price": 1690,
+    "description": "Набор Inferno's Quest Pack для Fortnite. Код для Xbox (регион Аргентина). Внимание: нужен Xbox-аккаунт региона Аргентина.",
+    "photo": "assets/design/cover_fn_inferno.png",
+    "fox_id": "product_01kbbb0ptge199m0vhgjjx486p"
   }
 ]
