@@ -73,7 +73,7 @@
   {
     "title": "Fortnite 800 V-Bucks",
     "category": "Игровая валюта",
-    "price": 590,
+    "price": 530,
     "description": "800 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_vbucks.png",
     "funpay_id": "82752787"
@@ -209,7 +209,7 @@
   {
     "title": "Fortnite Отряд (Crew) 1 месяц",
     "category": "Наборы Fortnite",
-    "price": 490,
+    "price": 390,
     "description": "Подписка Fortnite Crew (Отряд) на 1 месяц: скин + 1000 V-Bucks. Код/инструкция приходят после оплаты.",
     "photo": "assets/design/cover_fn_crew.png",
     "funpay_id": "81495494"
@@ -225,7 +225,7 @@
   {
     "title": "Fortnite 2800 V-Bucks",
     "category": "Игровая валюта",
-    "price": 1790,
+    "price": 1550,
     "description": "2800 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_fn_vb2800.png",
     "funpay_id": "76642973"
