@@ -476,6 +476,8 @@ class ShopBot:
                   f"💰 <b>{kb.money(p['price'])}</b>"]
         if self.db.is_file_product(product_id):
             lines.append("📎 Цифровой товар · файл, выдача сразу")
+        elif p.get("fox_id"):
+            lines.append("✅ В наличии · мгновенная выдача")
         else:
             lines.append(f"📦 В наличии: <b>{left}</b> шт.")
         self.send_product_card(chat_id, p, "\n".join(lines), kb.product_card({**p, "left": left}))
@@ -486,7 +488,8 @@ class ShopBot:
         if not p or not p.get("active"):
             self.say(chat_id, "Товар недоступен.", kb.back("catalog", "← Каталог"))
             return
-        if self.db.stock_left(product_id) <= 0:
+        # дропшиппинг: наличие не зависит от локального склада
+        if not p.get("fox_id") and self.db.stock_left(product_id) <= 0:
             self.say(chat_id, "😔 Этот товар закончился. Загляните позже.",
                      kb.back("catalog", "← Каталог"))
             return
