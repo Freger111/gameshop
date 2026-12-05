@@ -106,7 +106,10 @@ class ShopBot:
                             caption=caption[:1000], parse_mode="HTML", reply_markup=markup)
 
     def send_banner(self, chat_id: int, caption: str, markup: dict) -> None:
-        file_id = self.db.get_setting("banner_file_id")
+        # версия баннера: меняем её, когда обновляем оформление,
+        # чтобы старый file_id не залипал в кэше Telegram
+        key = "banner_file_id_v3"
+        file_id = self.db.get_setting(key)
         if file_id:
             try:
                 self.say_photo(chat_id, file_id, caption, markup)
@@ -117,7 +120,7 @@ class ShopBot:
             result = self.say_photo(chat_id, design.banner(config.SHOP_NAME), caption, markup)
             photo = ((result.get("result") or {}).get("photo") or [])
             if photo:
-                self.db.set_setting("banner_file_id", photo[-1]["file_id"])
+                self.db.set_setting(key, photo[-1]["file_id"])
         except Exception:
             self.say(chat_id, caption, markup)
 
