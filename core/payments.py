@@ -87,5 +87,16 @@ def freekassa_url(amount: int, order_id: int, currency: str = "RUB") -> Optional
 
 
 def freekassa_verify(amount: str, order_id: str, sign: str) -> bool:
-    raw = f"{config.FREEKASSA_ID}:{amount}:{config.FREEKASSA_SECRET}:{order_id}"
-    return hashlib.md5(raw.encode()).hexdigest().lower() == (sign or "").lower()
+    """Проверка подписи. Пробуем разные форматы суммы (1400 / 1400.00 / 1400.0)."""
+    sign = (sign or "").lower()
+    variants = {amount}
+    try:
+        value = float(amount)
+        variants.update({f"{value:.2f}", f"{value:.1f}", str(int(value)), str(value)})
+    except (TypeError, ValueError):
+        pass
+    for amt in variants:
+        raw = f"{config.FREEKASSA_ID}:{amt}:{config.FREEKASSA_SECRET}:{order_id}"
+        if hashlib.md5(raw.encode()).hexdigest().lower() == sign:
+            return True
+    return False
