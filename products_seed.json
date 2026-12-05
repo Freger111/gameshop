@@ -48,13 +48,6 @@
     "fox_id": "product_01kba2j3jjet0aq4bnbgk2g5yy"
   },
   {
-    "title": "Steam пополнение 1000 ₽",
-    "category": "Steam",
-    "price": 1250,
-    "description": "Пополнение баланса Steam на 1000 ₽ (Россия). Код приходит автоматически после оплаты.",
-    "photo": "assets/design/cover_steam.png"
-  },
-  {
     "title": "Steam Wallet 12000 IDR",
     "category": "Steam",
     "price": 99,
