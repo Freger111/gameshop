@@ -871,6 +871,9 @@ class FakeTransport:
 def selftest() -> int:
     import tempfile
 
+    # самопроверка всегда идёт в ручном режиме (независимо от .env)
+    config.PAYMENT_MODE = "manual"
+
     ok = True
 
     def check(name: str, condition: bool) -> None:
@@ -1028,6 +1031,14 @@ if __name__ == "__main__":
     if not config.BOT_TOKEN:
         print("Нет BOT_TOKEN. Заполните .env или запустите: python bot.py --selftest")
         raise SystemExit(1)
-    bot = ShopBot(Telegram(config.BOT_TOKEN), Storage(config.DB_PATH), config.ADMIN_IDS)
+    db = Storage(config.DB_PATH)
+    try:
+        from seed_products import seed_if_empty
+        added = seed_if_empty(db)
+        if added:
+            print(f"каталог наполнен: {added} товаров")
+    except Exception as exc:
+        print("seed:", exc)
+    bot = ShopBot(Telegram(config.BOT_TOKEN), db, config.ADMIN_IDS)
     print("Магазин запущен. Ctrl+C — остановить.")
     bot.poll_forever()
