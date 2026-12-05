@@ -1,4 +1,4 @@
-"""Пересборка каталога: удаляет старые товары и заливает новый список."""
+"""Пересборка каталога: удаляет старые товары и заливает новый список (с фото)."""
 import json
 import sys
 from pathlib import Path
@@ -11,7 +11,6 @@ from core.storage import Storage  # noqa: E402
 SEED = Path(__file__).resolve().parent / "products_seed.json"
 
 db = Storage(config.DB_PATH)
-# удаляем все товары и склад
 with db.lock:
     db.db.execute("DELETE FROM stock")
     db.db.execute("DELETE FROM products")
@@ -24,7 +23,11 @@ for item in data:
     items = item.get("items") or []
     if items:
         db.add_stock(pid, items)
+    photo = item.get("photo") or ""
+    if photo and (config.ROOT / photo).exists():
+        db.set_photo(pid, "file:" + photo)
     if item.get("fox_id"):
         db.set_fox_id(pid, item["fox_id"])
     print(f"#{pid} {item['title']} — {item['price']} ₽"
-          + (f"  [FoxReload]" if item.get('fox_id') else ""))
+          + ("  [фото]" if photo else "")
+          + ("  [FoxReload]" if item.get("fox_id") else ""))
