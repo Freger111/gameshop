@@ -1077,10 +1077,10 @@ if __name__ == "__main__":
         raise SystemExit(1)
     db = Storage(config.DB_PATH)
     try:
-        from seed_products import seed_if_empty
-        added = seed_if_empty(db)
-        if added:
-            print(f"каталог наполнен: {added} товаров")
+        from seed_products import sync_seed
+        added, updated, removed = sync_seed(db)
+        if added or updated or removed:
+            print(f"каталог синхронизирован: +{added} ~{updated} -{removed}")
     except Exception as exc:
         print("seed:", exc)
     bot = ShopBot(Telegram(config.BOT_TOKEN), db, config.ADMIN_IDS)
