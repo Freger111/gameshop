@@ -396,6 +396,12 @@ class ShopBot:
         self.tg.call("answerCallbackQuery", callback_query_id=cq.get("id"))
         if chat_id is None:
             return
+        # убираем сообщение с кнопками, чтобы не копился мусор в чате
+        try:
+            self.tg.call("deleteMessage", chat_id=chat_id,
+                         message_id=msg.get("message_id"))
+        except Exception:
+            pass
 
         if data == "menu":
             self.say(chat_id, "Главное меню 👇", kb.main_menu(self.is_admin(user_id)))
