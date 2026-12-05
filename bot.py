@@ -643,6 +643,11 @@ class ShopBot:
         if not order or order["status"] == STATUS_PAID:
             return
         product = self.db.get_product(order["product_id"]) or {}
+        # 0) FunPay: закупаем лот в фоне (продавец может отвечать долго)
+        if product.get("funpay_id"):
+            threading.Thread(target=self._funpay_fulfill,
+                             args=(order_id, order, product), daemon=True).start()
+            return
         # 1) дропшиппинг FoxReload: покупаем код на деньги клиента
         if product.get("fox_id"):
             from core import foxreload
@@ -674,6 +679,35 @@ class ShopBot:
             self.pay_referral(order)
         except Exception:
             pass
+
+    def _funpay_fulfill(self, order_id: int, order: dict, product: dict) -> None:
+        """Покупка лота на FunPay и выдача кода из чата с продавцом."""
+        from core import funpay
+        try:
+            fp = funpay.FunPay(config.FUNPAY_GOLDEN_KEY)
+            ok, info = fp.buy(product["funpay_id"], config.FUNPAY_METHOD, 1)
+            if not ok:
+                self.db.set_status(order_id, STATUS_AWAITING)
+                self.notify_admins(f"⚠️ FunPay не купил заказ #{order_id}: {str(info)[:120]}")
+                return
+            node = fp.last_chat_node()
+            codes = fp.wait_code(node, timeout=900) if node else []
+            if codes:
+                self.db.set_status(order_id, STATUS_PAID)
+                try:
+                    self.deliver_to_user(order["user_id"], order_id,
+                                         product.get("title", ""), "\n".join(codes))
+                    self.pay_referral(order)
+                except Exception:
+                    pass
+                self.notify_admins(f"💰 FunPay-продажа #{order_id}: {product.get('title')}")
+            else:
+                self.db.set_status(order_id, STATUS_AWAITING)
+                self.notify_admins(f"⚠️ Заказ #{order_id} оплачен, FunPay ждёт выдачи — "
+                                   f"проверь чат вручную")
+        except Exception as exc:
+            self.db.set_status(order_id, STATUS_AWAITING)
+            self.notify_admins(f"⚠️ FunPay ошибка #{order_id}: {str(exc)[:120]}")
 
     def reject_payment(self, chat_id: int, admin_id: int, order_id: int) -> None:
         if not self.is_admin(admin_id):
