@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS products (
     category    TEXT NOT NULL DEFAULT 'Разное',
     active      INTEGER NOT NULL DEFAULT 1,
     fox_id      TEXT NOT NULL DEFAULT '',
+    funpay_id   TEXT NOT NULL DEFAULT '',
     created_at  INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS stock (
@@ -102,6 +103,8 @@ class Storage:
             self.db.execute("ALTER TABLE products ADD COLUMN photo TEXT NOT NULL DEFAULT ''")
         if "fox_id" not in cols:
             self.db.execute("ALTER TABLE products ADD COLUMN fox_id TEXT NOT NULL DEFAULT ''")
+        if "funpay_id" not in cols:
+            self.db.execute("ALTER TABLE products ADD COLUMN funpay_id TEXT NOT NULL DEFAULT ''")
 
         # старая схема хранила цены заказа в stars — переводим на рубли
         order_cols = {r["name"] for r in self.db.execute("PRAGMA table_info(orders)")}
@@ -173,6 +176,13 @@ class Storage:
         """Привязать товар к позиции FoxReload (дропшиппинг)."""
         with self.lock:
             self.db.execute("UPDATE products SET fox_id = ? WHERE id = ?", (fox_id, product_id))
+            self.db.commit()
+
+    def set_funpay_id(self, product_id: int, funpay_id: str) -> None:
+        """Привязать товар к лоту FunPay (автозакупка)."""
+        with self.lock:
+            self.db.execute("UPDATE products SET funpay_id = ? WHERE id = ?",
+                            (funpay_id, product_id))
             self.db.commit()
 
     def products(self, active_only: bool = True, category: str | None = None) -> list[dict]:
