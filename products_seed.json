@@ -66,10 +66,10 @@
   {
     "title": "Fortnite 800 V-Bucks",
     "category": "Fortnite",
-    "price": 530,
+    "price": 690,
     "description": "800 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_vbucks.png",
-    "funpay_id": "82752787"
+    "funpay_id": "83599685"
   },
   {
     "title": "PUBG Mobile 10 UC",
@@ -205,7 +205,7 @@
     "price": 390,
     "description": "Подписка Fortnite Crew (Отряд) на 1 месяц: скин + 1000 V-Bucks. Код/инструкция приходят после оплаты.",
     "photo": "assets/design/cover_fn_crew.png",
-    "funpay_id": "81495494"
+    "funpay_id": "83919644"
   },
   {
     "title": "Fortnite 1000 V-Bucks",
