@@ -64,3 +64,6 @@ DIGISELLER_API_KEY = os.environ.get("DIGISELLER_API_KEY", "")
 
 MAX_ITEMS_PER_ADD = 500
 ORDER_TTL_MINUTES = int(os.environ.get("ORDER_TTL_MINUTES", "120"))
+
+# Бонусы: кэшбэк % от каждой покупки на бонусный счёт
+CASHBACK_PERCENT = int(os.environ.get("CASHBACK_PERCENT", "5"))
