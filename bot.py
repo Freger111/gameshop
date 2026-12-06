@@ -203,6 +203,15 @@ class ShopBot:
                      f"Товар: {title}\n\n"
                      f"<code>{item}</code>\n\n"
                      f"Сохраните это сообщение.", kb.back("my", "📦 Мои покупки"))
+        # инструкция по товару
+        try:
+            order = self.db.order(order_id)
+            product = self.db.get_product(order["product_id"]) if order else None
+            instruction = (product or {}).get("instruction") or ""
+            if instruction:
+                self.say(user_id, instruction)
+        except Exception:
+            pass
         try:
             self.say(user_id, "⭐ Оцените покупку — это поможет другим:", kb.rating(order_id))
         except Exception:
