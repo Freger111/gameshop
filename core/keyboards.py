@@ -31,18 +31,39 @@ HELP = (
 def main_menu(is_admin: bool = False) -> dict:
     rows = [
         [{"text": "🛍 Каталог", "callback_data": "catalog"}],
+        [{"text": "🔍 Поиск товара", "callback_data": "search"}],
         [
             {"text": "📦 Мои покупки", "callback_data": "my"},
             {"text": "🎁 Промокод", "callback_data": "promo"},
         ],
         [
             {"text": "👥 Пригласить друга", "callback_data": "invite"},
+            {"text": "💬 Поддержка", "callback_data": "support"},
+        ],
+        [
+            {"text": "📄 Документы", "callback_data": "docs"},
             {"text": "❓ Помощь", "callback_data": "help"},
         ],
     ]
     if is_admin:
         rows.append([{"text": "⚙️ Админ-панель", "callback_data": "adm"}])
     return {"inline_keyboard": rows}
+
+
+def rating(order_id: int) -> dict:
+    stars = ["1", "2", "3", "4", "5"]
+    return {"inline_keyboard": [
+        [{"text": "⭐" * int(s), "callback_data": f"rate:{order_id}:{s}"} for s in stars],
+        [{"text": "Пропустить", "callback_data": "menu"}],
+    ]}
+
+
+def docs_menu() -> dict:
+    return {"inline_keyboard": [
+        [{"text": "📃 Публичная оферта", "callback_data": "doc:offer"}],
+        [{"text": "🔒 Политика конфиденциальности", "callback_data": "doc:privacy"}],
+        [{"text": "← Меню", "callback_data": "menu"}],
+    ]}
 
 
 CATEGORY_ICONS = {
