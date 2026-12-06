@@ -222,5 +222,69 @@
     "description": "2800 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_fn_vb2800.png",
     "funpay_id": "76642973"
+  },
+  {
+    "title": "Telegram Stars 100",
+    "category": "Telegram Premium",
+    "price": 199,
+    "description": "Telegram Stars 100. Код приходит автоматически после оплаты.",
+    "photo": "assets/design/cover_telegram_stars_100.png",
+    "fox_id": "product_01kebs20epfars1a12n6d914qm"
+  },
+  {
+    "title": "Telegram Stars 500",
+    "category": "Telegram Premium",
+    "price": 890,
+    "description": "Telegram Stars 500. Код приходит автоматически после оплаты.",
+    "photo": "assets/design/cover_telegram_stars_500.png",
+    "fox_id": "product_01kecjhg4be7r8mm66qeqnxeeq"
+  },
+  {
+    "title": "PUBG Mobile 325 UC",
+    "category": "PUBG",
+    "price": 549,
+    "description": "PUBG Mobile 325 UC. Код приходит автоматически после оплаты.",
+    "photo": "assets/design/cover_pubg_mobile_325_uc.png",
+    "fox_id": "product_01ktefd4nde2gb1y431h43wqy1"
+  },
+  {
+    "title": "Minecraft Minecoins 330",
+    "category": "Minecraft",
+    "price": 499,
+    "description": "Minecraft Minecoins 330. Код приходит автоматически после оплаты.",
+    "photo": "assets/design/cover_minecraft_minecoins_330.png",
+    "fox_id": "product_01ktb0crnveh09eg8rkqnx2kdh"
+  },
+  {
+    "title": "Minecraft Dungeons",
+    "category": "Minecraft",
+    "price": 1190,
+    "description": "Minecraft Dungeons. Код приходит автоматически после оплаты.",
+    "photo": "assets/design/cover_minecraft_dungeons.png",
+    "fox_id": "product_01m0baj3xaejh9xr296822a9e4"
+  },
+  {
+    "title": "Free Fire 520 алмазов",
+    "category": "Free Fire",
+    "price": 549,
+    "description": "Free Fire 520 алмазов. Код приходит автоматически после оплаты.",
+    "photo": "assets/design/cover_free_fire_520_алмазов.png",
+    "fox_id": "product_01ktef446jeyhvxhghwv36ss8e"
+  },
+  {
+    "title": "Headbangers Rhythm Royale",
+    "category": "Игры",
+    "price": 1764,
+    "description": "Headbangers Rhythm Royale. Код приходит автоматически после оплаты.",
+    "photo": "assets/design/cover_headbangers_rhythm_royale.png",
+    "fox_id": "product_01m7mrskzsesgtjtpn4v4vyezh"
+  },
+  {
+    "title": "Minecraft Xbox One",
+    "category": "Minecraft",
+    "price": 1207,
+    "description": "Minecraft Xbox One. Код приходит автоматически после оплаты.",
+    "photo": "assets/design/cover_minecraft_xbox_one.png",
+    "fox_id": "product_01m88n136gejt86fykd6bkxbye"
   }
 ]
