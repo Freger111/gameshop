@@ -72,7 +72,7 @@ def _round_corners(img: Image.Image, radius: int) -> Image.Image:
     return out
 
 
-def banner(title: str = "GameShop", subtitle: str = "цифровые игровые товары") -> bytes:
+def banner(title: str = "Frolik Shop", subtitle: str = "цифровые игровые товары") -> bytes:
     """Баннер для приветствия."""
     img = _gradient((1200, 480), ((14, 11, 26), (52, 28, 96)))
     draw = ImageDraw.Draw(img)
@@ -110,7 +110,7 @@ def cover(title: str, index: int = 0) -> bytes:
     for line in lines:
         draw.text((80, y), line, font=font_bold(44), fill=WHITE)
         y += 50
-    draw.text((80, 60), "GameShop", font=font_bold(28), fill=WHITE)
+    draw.text((80, 60), "Frolik Shop", font=font_bold(28), fill=WHITE)
 
     out = io.BytesIO()
     _round_corners(img.convert("RGB"), 24).convert("RGB").save(out, "JPEG", quality=92)
