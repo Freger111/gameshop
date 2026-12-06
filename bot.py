@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import config, design, keyboards as kb, payments  # noqa: E402
+from core import config, design, keyboards as kb, payments, ui_frolik as ui  # noqa: E402
 from core.storage import (STATUS_AWAITING, STATUS_CANCELED, STATUS_NO_STOCK,  # noqa: E402
                           STATUS_PAID, STATUS_PENDING, Storage)
 
@@ -123,6 +123,25 @@ class ShopBot:
             photo = ((result.get("result") or {}).get("photo") or [])
             if photo:
                 self.db.set_setting(key, photo[-1]["file_id"])
+        except Exception:
+            self.say(chat_id, caption, markup)
+
+    def send_screen(self, chat_id: int, key: str, filename: str, caption: str, markup: dict) -> None:
+        """Экран с баннером (как в tuzshop): file_id кэшируется, файл берётся из assets/."""
+        setting = f"screen_{key}_v1"
+        file_id = self.db.get_setting(setting)
+        if file_id:
+            try:
+                self.say_photo(chat_id, file_id, caption, markup)
+                return
+            except Exception:
+                pass
+        path = config.ROOT / "assets" / filename
+        try:
+            result = self.say_photo(chat_id, path.read_bytes(), caption, markup)
+            photo = ((result.get("result") or {}).get("photo") or [])
+            if photo:
+                self.db.set_setting(setting, photo[-1]["file_id"])
         except Exception:
             self.say(chat_id, caption, markup)
 
@@ -334,7 +353,7 @@ class ShopBot:
             elif payload.startswith("src_"):
                 source = payload[4:]
             user = self.db.ensure_user(user_id, ref_id=ref_id, source=source)
-            caption = kb.WELCOME.format(shop=config.SHOP_NAME)
+            caption = ui.WELCOME.format(shop=config.SHOP_NAME)
             try:
                 today = self.db.today_sales()
                 if today:
@@ -343,7 +362,8 @@ class ShopBot:
                 pass
             if ref_id and ref_id != user_id:
                 caption += "\n\n🎁 Вы пришли по приглашению — другу начислим бонус с покупки."
-            self.send_banner(chat_id, caption, kb.main_menu(self.is_admin(user_id)))
+            self.send_screen(chat_id, "main", "banner_main.jpg", caption,
+                             ui.main_menu(self.is_admin(user_id)))
             return
 
         user = self.db.ensure_user(user_id)
@@ -426,16 +446,16 @@ class ShopBot:
         elif text.startswith("/admin"):
             self.show_admin(chat_id, user_id)
         else:
-            self.say(chat_id, "Выберите раздел 👇", kb.main_menu(self.is_admin(user_id)))
+            self.say(chat_id, "Выберите раздел 👇", ui.main_menu(self.is_admin(user_id)))
 
     def apply_promo(self, chat_id: int, user_id: int, code: str) -> None:
         ok, result = self.db.activate_promo(user_id, code)
         if ok:
             self.say(chat_id,
                      f"🎉 Промокод активирован: скидка <b>{result}%</b>\n"
-                     f"Применится к следующей покупке.", kb.main_menu(self.is_admin(user_id)))
+                     f"Применится к следующей покупке.", ui.main_menu(self.is_admin(user_id)))
         else:
-            self.say(chat_id, f"⚠️ {result}", kb.main_menu(self.is_admin(user_id)))
+            self.say(chat_id, f"⚠️ {result}", ui.main_menu(self.is_admin(user_id)))
 
     def show_invite(self, chat_id: int, user_id: int) -> None:
         link = f"https://t.me/{self.username}?start=ref_{user_id}" if self.username \
@@ -447,7 +467,7 @@ class ShopBot:
                  f"на бонусный счёт. Бонусами можно оплачивать свои заказы.\n\n"
                  f"Ваша ссылка:\n<code>{link}</code>\n\n"
                  f"Бонусов на счету: <b>{kb.money(user.get('balance', 0))}</b>",
-                 kb.main_menu(self.is_admin(user_id)))
+                 ui.main_menu(self.is_admin(user_id)))
 
     def _help_text(self) -> str:
         admin = next(iter(self.admins), "")
@@ -471,7 +491,13 @@ class ShopBot:
             pass
 
         if data == "menu":
-            self.say(chat_id, "Главное меню 👇", kb.main_menu(self.is_admin(user_id)))
+            self.send_screen(chat_id, "main", "banner_main.jpg", "Главное меню 👇",
+                             ui.main_menu(self.is_admin(user_id)))
+        elif data == "profile":
+            self.show_profile(chat_id, user_id)
+        elif data == "reviews":
+            self.say(chat_id, "⭐ <b>Отзывы</b>\n\nСкоро здесь появится канал с отзывами покупателей.",
+                     ui.back_to_menu())
         elif data == "catalog":
             self.show_categories(chat_id)
         elif data.startswith("cat:"):
@@ -536,8 +562,8 @@ class ShopBot:
         if not categories:
             self.say(chat_id, "🛍 Каталог пока пуст — заходите позже.", kb.back())
             return
-        self.say(chat_id, "🛍 <b>Каталог</b>\n\nВыберите раздел 👇",
-                 kb.categories(categories))
+        self.send_screen(chat_id, "shop", "banner_shop.jpg", "Выберите категорию",
+                         ui.categories(categories))
 
     def show_catalog(self, chat_id: int, category: str | None = None) -> None:
         products = self.db.products(category=category)
@@ -857,6 +883,20 @@ class ShopBot:
                 self.db.set_status(order_id, STATUS_CANCELED)
                 return
             time.sleep(5)
+
+    def show_profile(self, chat_id: int, user_id: int) -> None:
+        user = self.db.get_user(user_id) or {}
+        try:
+            bought = sum(1 for r in self.db.purchases(user_id) if r["status"] == STATUS_PAID)
+        except Exception:
+            bought = 0
+        lines = ["🪪 <b>Профиль</b>", "",
+                 f"🆔 ID: <code>{user_id}</code>",
+                 f"🛒 Покупок: <b>{bought}</b>",
+                 f"💰 Бонусы: <b>{kb.money(user.get('balance', 0))}</b>"]
+        if user.get("discount"):
+            lines.append(f"🎟 Скидка по промокоду: <b>{user['discount']}%</b>")
+        self.say(chat_id, "\n".join(lines), ui.profile_menu())
 
     # ---------- история ----------
     def show_purchases(self, chat_id: int, user_id: int) -> None:
