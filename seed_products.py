@@ -33,6 +33,8 @@ def _add(db: Storage, item: dict) -> int:
         db.set_fox_id(pid, item["fox_id"])
     if item.get("funpay_id"):
         db.set_funpay_id(pid, item["funpay_id"])
+    if item.get("byprice_key"):
+        db.set_byprice_key(pid, item["byprice_key"])
     if item.get("instruction"):
         db.set_instruction(pid, item["instruction"])
     if not item.get("active", True):
@@ -75,11 +77,11 @@ def sync_seed(db: Storage) -> tuple[int, int, int]:
             with db.lock:
                 db.db.execute(
                     "UPDATE products SET description = ?, price = ?, category = ?, "
-                    "fox_id = ?, funpay_id = ?, instruction = ? WHERE id = ?",
+                    "fox_id = ?, funpay_id = ?, byprice_key = ?, instruction = ? WHERE id = ?",
                     (item.get("description", ""), int(item["price"]),
                      item.get("category", "Разное"), item.get("fox_id") or "",
-                     item.get("funpay_id") or "", item.get("instruction") or "",
-                     p["id"]))
+                     item.get("funpay_id") or "", item.get("byprice_key") or "",
+                     item.get("instruction") or "", p["id"]))
                 db.db.commit()
             photo = item.get("photo") or ""
             if photo and (config.ROOT / photo).exists():
