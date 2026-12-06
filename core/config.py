@@ -67,3 +67,6 @@ ORDER_TTL_MINUTES = int(os.environ.get("ORDER_TTL_MINUTES", "120"))
 
 # Бонусы: кэшбэк % от каждой покупки на бонусный счёт
 CASHBACK_PERCENT = int(os.environ.get("CASHBACK_PERCENT", "5"))
+
+# ByPrice — магазин кодов активации (Store API, Bearer-токен)
+BYPRICE_API_TOKEN = os.environ.get("BYPRICE_API_TOKEN", "")
