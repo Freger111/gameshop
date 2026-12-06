@@ -46,6 +46,18 @@ def main_menu(is_admin: bool = False) -> dict:
 
 
 CATEGORY_ICONS = {
+    "Fortnite": "🎮",
+    "PUBG": "🔫",
+    "Roblox": "🟥",
+    "Free Fire": "🔥",
+    "Brawl Stars": "⭐",
+    "Mobile Legends": "🛡",
+    "Valorant": "🎯",
+    "Minecraft": "⛏",
+    "Telegram Premium": "✈️",
+    "Discord Nitro": "🎧",
+    "Steam": "🕹",
+    "Подарочные карты": "💳",
     "Оформление": "🎨",
     "Обложки": "🖼",
     "Звуки": "🔊",
@@ -55,10 +67,21 @@ CATEGORY_ICONS = {
     "Разное": "✨",
 }
 
+# порядок разделов в каталоге (по популярности)
+CATEGORY_ORDER = [
+    "Fortnite", "PUBG", "Roblox", "Free Fire", "Brawl Stars",
+    "Mobile Legends", "Valorant", "Minecraft",
+    "Telegram Premium", "Discord Nitro", "Steam", "Подарочные карты",
+]
+
 
 def categories(items: list[dict]) -> dict:
+    def rank(item: dict) -> int:
+        name = item["category"]
+        return CATEGORY_ORDER.index(name) if name in CATEGORY_ORDER else 99
+
     rows = []
-    for item in items:
+    for item in sorted(items, key=rank):
         name = item["category"]
         icon = CATEGORY_ICONS.get(name, "📁")
         rows.append([{"text": f"{icon} {name} · {item['count']}",
