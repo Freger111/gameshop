@@ -1,7 +1,7 @@
 [
   {
     "title": "Telegram Premium 3 месяца",
-    "category": "Подписки",
+    "category": "Telegram Premium",
     "price": 1300,
     "description": "Telegram Premium на 3 месяца. Код активации приходит автоматически после оплаты.",
     "photo": "assets/design/cover_tg3.png",
@@ -9,7 +9,7 @@
   },
   {
     "title": "Telegram Premium 6 месяцев",
-    "category": "Подписки",
+    "category": "Telegram Premium",
     "price": 1700,
     "description": "Telegram Premium на 6 месяцев. Код активации приходит автоматически после оплаты.",
     "photo": "assets/design/cover_tg6.png",
@@ -17,7 +17,7 @@
   },
   {
     "title": "Telegram Premium 12 месяцев",
-    "category": "Подписки",
+    "category": "Telegram Premium",
     "price": 3100,
     "description": "Telegram Premium на 12 месяцев. Код активации приходит автоматически после оплаты.",
     "photo": "assets/design/cover_tg12.png",
@@ -25,7 +25,7 @@
   },
   {
     "title": "Discord Nitro 1 месяц",
-    "category": "Подписки",
+    "category": "Discord Nitro",
     "price": 850,
     "description": "Discord Nitro на 1 месяц (Global). Код активации приходит автоматически после оплаты.",
     "photo": "assets/design/cover_discord.png",
@@ -57,7 +57,7 @@
   },
   {
     "title": "Roblox 5000 Robux",
-    "category": "Игровая валюта",
+    "category": "Roblox",
     "price": 14500,
     "description": "5000 Robux для Roblox. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_roblox.png",
@@ -65,7 +65,7 @@
   },
   {
     "title": "Fortnite 800 V-Bucks",
-    "category": "Игровая валюта",
+    "category": "Fortnite",
     "price": 530,
     "description": "800 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_vbucks.png",
@@ -73,7 +73,7 @@
   },
   {
     "title": "PUBG Mobile 10 UC",
-    "category": "Игровая валюта",
+    "category": "PUBG",
     "price": 29,
     "description": "10 UC для PUBG Mobile (Global). Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_pubg10.png",
@@ -81,7 +81,7 @@
   },
   {
     "title": "PUBG Mobile 60 UC",
-    "category": "Игровая валюта",
+    "category": "PUBG",
     "price": 119,
     "description": "60 UC для PUBG Mobile (Global). Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_pubg60.png",
@@ -89,7 +89,7 @@
   },
   {
     "title": "PUBG New State 300 NC",
-    "category": "Игровая валюта",
+    "category": "PUBG",
     "price": 129,
     "description": "300 NC для PUBG New State (Global). Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_pubgns.png",
@@ -97,7 +97,7 @@
   },
   {
     "title": "Brawl Stars 30 гемов",
-    "category": "Игровая валюта",
+    "category": "Brawl Stars",
     "price": 249,
     "description": "30 гемов для Brawl Stars (Global). Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_brawl.png",
@@ -105,7 +105,7 @@
   },
   {
     "title": "Free Fire 100+10 алмазов",
-    "category": "Игровая валюта",
+    "category": "Free Fire",
     "price": 199,
     "description": "110 алмазов для Free Fire. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_ff100.png",
@@ -113,7 +113,7 @@
   },
   {
     "title": "Free Fire 210+21 алмазов",
-    "category": "Игровая валюта",
+    "category": "Free Fire",
     "price": 329,
     "description": "231 алмаз для Free Fire. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_ff210.png",
@@ -121,7 +121,7 @@
   },
   {
     "title": "Free Fire 310+31 алмазов",
-    "category": "Игровая валюта",
+    "category": "Free Fire",
     "price": 399,
     "description": "341 алмаз для Free Fire. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_ff310.png",
@@ -129,7 +129,7 @@
   },
   {
     "title": "Mobile Legends 50+5 алмазов",
-    "category": "Игровая валюта",
+    "category": "Mobile Legends",
     "price": 129,
     "description": "55 алмазов для Mobile Legends. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_ml50.png",
@@ -137,7 +137,7 @@
   },
   {
     "title": "Valorant 325 VP",
-    "category": "Игровая валюта",
+    "category": "Valorant",
     "price": 379,
     "description": "325 VP для Valorant (США). Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_valorant.png",
@@ -145,7 +145,7 @@
   },
   {
     "title": "Minecraft Dungeons Pass",
-    "category": "Игры",
+    "category": "Minecraft",
     "price": 79,
     "description": "Fauna Faire Adventure Pass для Minecraft Dungeons. Код приходит автоматически.",
     "photo": "assets/design/cover_mcd.png",
@@ -153,7 +153,7 @@
   },
   {
     "title": "Fortnite Gift Card 10 EUR",
-    "category": "Игровая валюта",
+    "category": "Fortnite",
     "price": 1890,
     "description": "Подарочная карта Fortnite на 10 EUR (Epic Games, регион EU). Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_fortnitecard.png",
@@ -161,7 +161,7 @@
   },
   {
     "title": "Fortnite Gift Card 25 EUR",
-    "category": "Игровая валюта",
+    "category": "Fortnite",
     "price": 4490,
     "description": "Подарочная карта Fortnite на 25 EUR (Epic Games, регион EU). Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_fortnitecard25.png",
@@ -169,7 +169,7 @@
   },
   {
     "title": "Fortnite Graffiti Revolution",
-    "category": "Наборы Fortnite",
+    "category": "Fortnite",
     "price": 590,
     "description": "Набор скинов Fortnite: Graffiti Revolution. Код для Xbox (регион ЮАР). Внимание: нужен Xbox-аккаунт региона ЮАР.",
     "photo": "assets/design/cover_fn_graffiti.png",
@@ -177,7 +177,7 @@
   },
   {
     "title": "Fortnite Raptor Royale",
-    "category": "Наборы Fortnite",
+    "category": "Fortnite",
     "price": 690,
     "description": "Набор скинов Fortnite: Raptor Royale. Код для Xbox (регион ЮАР). Внимание: нужен Xbox-аккаунт региона ЮАР.",
     "photo": "assets/design/cover_fn_raptor.png",
@@ -185,7 +185,7 @@
   },
   {
     "title": "Fortnite Heartbreak Royale",
-    "category": "Наборы Fortnite",
+    "category": "Fortnite",
     "price": 790,
     "description": "Набор скинов Fortnite: Heartbreak Royale. Код для Xbox (регион Аргентина). Внимание: нужен Xbox-аккаунт региона Аргентина.",
     "photo": "assets/design/cover_fn_heartbreak.png",
@@ -193,7 +193,7 @@
   },
   {
     "title": "Fortnite Inferno's Quest Pack",
-    "category": "Наборы Fortnite",
+    "category": "Fortnite",
     "price": 1690,
     "description": "Набор Inferno's Quest Pack для Fortnite. Код для Xbox (регион Аргентина). Внимание: нужен Xbox-аккаунт региона Аргентина.",
     "photo": "assets/design/cover_fn_inferno.png",
@@ -201,7 +201,7 @@
   },
   {
     "title": "Fortnite Отряд (Crew) 1 месяц",
-    "category": "Наборы Fortnite",
+    "category": "Fortnite",
     "price": 390,
     "description": "Подписка Fortnite Crew (Отряд) на 1 месяц: скин + 1000 V-Bucks. Код/инструкция приходят после оплаты.",
     "photo": "assets/design/cover_fn_crew.png",
@@ -209,7 +209,7 @@
   },
   {
     "title": "Fortnite 1000 V-Bucks",
-    "category": "Игровая валюта",
+    "category": "Fortnite",
     "price": 890,
     "description": "1000 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_fn_vb1000.png",
@@ -217,7 +217,7 @@
   },
   {
     "title": "Fortnite 2800 V-Bucks",
-    "category": "Игровая валюта",
+    "category": "Fortnite",
     "price": 1550,
     "description": "2800 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_fn_vb2800.png",
