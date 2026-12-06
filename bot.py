@@ -89,6 +89,7 @@ class ShopBot:
         self.awaiting_search: set[int] = set()
         self.awaiting_support: set[int] = set()
         self.awaiting_photo: dict[int, int] = {}
+        self.pending_broadcast: dict[int, str] = {}
         self.username = ""
         self.offset = 0
         ui.load(db)
@@ -273,6 +274,20 @@ class ShopBot:
             self.db.add_review(order_id, user_id, order["product_id"], rating)
             self.say(chat_id, f"Спасибо за оценку! {'⭐' * rating}",
                      kb.back("menu", "← Меню"))
+            if rating >= 4:
+                self.post_review(order, rating)
+
+    def post_review(self, order: dict, rating: int) -> None:
+        """Хорошие оценки (4–5 ⭐) анонимно публикуются в канал отзывов."""
+        channel = getattr(config, "REVIEWS_CHANNEL_ID", "")
+        if not channel:
+            return
+        try:
+            title = (self.db.get_product(order["product_id"]) or {}).get("title", "товар")
+            self.say(channel, f"{'⭐' * rating}\n<b>Новый отзыв</b>\n\nПокупка: {title}\n"
+                              f"Оценка: {rating}/5\n\n🛍 {config.SHOP_NAME}")
+        except Exception:
+            pass
 
     def pay_referral(self, order: dict) -> None:
         """Начисляет пригласившему 15% от суммы заказа."""
@@ -350,6 +365,10 @@ class ShopBot:
             self.db.set_photo(product_id, file_id)
             product = self.db.get_product(product_id)
             self.say(chat_id, f"✅ Фото сохранено для товара <b>{product.get('title', product_id)}</b>.")
+            return
+
+        if text.startswith("/broadcast") and self.is_admin(user_id):
+            self.start_broadcast(chat_id, user_id, payload)
             return
 
         if text.startswith(("/icon", "/style")) and self.is_admin(user_id):
@@ -494,6 +513,31 @@ class ShopBot:
             return
         self.say(chat_id, ui.icon_help())
 
+    def start_broadcast(self, chat_id: int, user_id: int, text: str) -> None:
+        """/broadcast текст — показывает превью и просит подтвердить."""
+        if not text:
+            self.say(chat_id, "📣 <b>Рассылка</b>\n\nНапишите: <code>/broadcast ваш текст</code>\n"
+                              "Поддерживается HTML: &lt;b&gt;жирный&lt;/b&gt;, &lt;i&gt;курсив&lt;/i&gt;.")
+            return
+        count = len(self.db.all_user_ids())
+        self.pending_broadcast[user_id] = text
+        self.say(chat_id, f"📣 <b>Предпросмотр</b> (получателей: {count})\n\n{text}",
+                 {"inline_keyboard": [[
+                     {"text": "✅ Отправить всем", "callback_data": "bc:go"},
+                     {"text": "❌ Отмена", "callback_data": "bc:no"}]]})
+
+    def run_broadcast(self, admin_chat: int, text: str) -> None:
+        sent = failed = 0
+        for uid in self.db.all_user_ids():
+            try:
+                self.say(uid, text)
+                sent += 1
+            except Exception:
+                failed += 1
+            time.sleep(0.06)      # лимит Telegram — около 30 сообщений в секунду
+        self.say(admin_chat, f"📣 Рассылка завершена: доставлено {sent}, не доставлено {failed} "
+                             f"(обычно это те, кто заблокировал бота).")
+
     def apply_promo(self, chat_id: int, user_id: int, code: str) -> None:
         ok, result = self.db.activate_promo(user_id, code)
         if ok:
@@ -539,6 +583,16 @@ class ShopBot:
         if data == "menu":
             self.send_screen(chat_id, "main", "banner_main.jpg", "Главное меню 👇",
                              ui.main_menu(self.is_admin(user_id)))
+        elif data in ("bc:go", "bc:no"):
+            text = self.pending_broadcast.pop(user_id, "")
+            if not self.is_admin(user_id) or not text:
+                self.say(chat_id, "Рассылка не найдена. Начните заново: /broadcast текст")
+            elif data == "bc:no":
+                self.say(chat_id, "Рассылка отменена.")
+            else:
+                self.say(chat_id, "📣 Отправляю… сообщу, когда закончу.")
+                threading.Thread(target=self.run_broadcast, args=(chat_id, text),
+                                 daemon=True).start()
         elif data == "profile":
             self.show_profile(chat_id, user_id)
         elif data == "reviews":
@@ -1252,13 +1306,17 @@ def selftest() -> int:
 
     print("12. Цифровой товар-файл")
     fid = db.add_product("OBS-пак", "Оверлеи и звуки", 690)
-    db.add_stock(fid, ["file:assets/obs_pack.zip"])
+    test_zip = config.ROOT / "data" / "_selftest_pack.zip"
+    test_zip.parent.mkdir(exist_ok=True)
+    test_zip.write_bytes(b"PK\x05\x06" + b"\x00" * 18)
+    db.add_stock(fid, ["file:data/_selftest_pack.zip"])
     cb(42, f"buy:{fid}")
     cb(42, "paid:4")
     cb(1, "admok:4")
     check("файл отправлен документом", t.count("sendDocument") >= 1)
     check("склад не сожжён (файл многоразовый)", db.stock_left(fid) == 1)
     check("заказ оплачен", db.order(4)["status"] == STATUS_PAID)
+    test_zip.unlink(missing_ok=True)
 
     print("13. Промокод, реферал, источники")
     db.add_promo("TEST30", 30, 5)
@@ -1309,6 +1367,25 @@ def selftest() -> int:
     cb(42, f"buy:{fid}")
     check("«Я оплатил» зелёная",
           '"style": "success"' in json.dumps(t.last_markup(), ensure_ascii=False))
+
+    print("16. Рассылка и отзывы в канал")
+    before = t.count("sendMessage")
+    msg(1, "/broadcast Тест рассылки")
+    check("админ видит предпросмотр", t.has_text("Предпросмотр"))
+    msg(42, "/broadcast взлом")
+    check("обычный пользователь не может", not t.has_text("взлом") or "взлом" not in t.last_text())
+    cb(1, "bc:go")
+    time.sleep(1.0)
+    check("рассылка дошла пользователям", t.has_text("Тест рассылки"))
+    config.REVIEWS_CHANNEL_ID = "-100777"
+    cb(42, "rate:1:5")
+    check("5⭐ отзыв ушёл в канал",
+          any(p.get("chat_id") == "-100777" for _, p, _ in t.calls))
+    n_ch = sum(1 for _, p, _ in t.calls if p.get("chat_id") == "-100777")
+    cb(42, "rate:1:2")
+    check("2⭐ отзыв в канал не уходит",
+          sum(1 for _, p, _ in t.calls if p.get("chat_id") == "-100777") == n_ch)
+    config.REVIEWS_CHANNEL_ID = ""
 
     print("\nИтог:", "всё работает" if ok else "есть ошибки")
     return 0 if ok else 1

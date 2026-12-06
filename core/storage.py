@@ -152,6 +152,11 @@ class Storage:
             self.db.execute("CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)")
 
     # ---------- настройки ----------
+    def all_user_ids(self) -> list[int]:
+        with self.lock:
+            rows = self.db.execute("SELECT id FROM users").fetchall()
+        return [r["id"] for r in rows]
+
     def get_setting(self, key: str, default: str = "") -> str:
         with self.lock:
             row = self.db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
