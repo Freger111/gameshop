@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 
-from core import config
+from core import config, keyboards as kb
 
 # ---- ссылки/настройки (необязательно) -------------------------------------------
 # Канал с отзывами: REVIEWS_URL=https://t.me/ваш_канал в .env. Если пусто — кнопка покажет заглушку.
@@ -82,11 +82,20 @@ def main_menu(is_admin: bool = False) -> dict:
 
 
 def categories(items: list) -> dict:
-    """Категории в 2 колонки + «Поиск», «Все товары» и «Назад» — как в tuzshop."""
-    buttons = []
-    for item in items:
+    """Категории в 2 колонки + «Поиск», «Все товары» и «Назад» — как в tuzshop.
+    Порядок и значки берём из keyboards.py, чтобы популярные разделы шли первыми."""
+    order = getattr(kb, "CATEGORY_ORDER", [])
+    icons = getattr(kb, "CATEGORY_ICONS", {})
+
+    def rank(item) -> int:
         name = _category_name(item)
-        buttons.append(_btn(f"{_emoji_for(name)} {name}", cb=f"cat:{name}"[:64]))
+        return order.index(name) if name in order else 99
+
+    buttons = []
+    for item in sorted(items, key=rank):
+        name = _category_name(item)
+        icon = icons.get(name) or _emoji_for(name)
+        buttons.append(_btn(f"{icon} {name}", cb=f"cat:{name}"[:64]))
     rows = _rows(buttons, 2)
     rows.append([_btn("🔍 Поиск", cb="search"), _btn("📋 Все товары", cb="cat_all")])
     rows.append([_btn("Назад", cb="menu")])
