@@ -69,7 +69,7 @@
     "price": 690,
     "description": "800 V-Bucks для Fortnite. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_vbucks.png",
-    "funpay_id": "83599685"
+    "byprice_key": "fortnite_vbucks_800_tr"
   },
   {
     "title": "PUBG Mobile 10 UC",
@@ -205,8 +205,8 @@
     "price": 390,
     "description": "Подписка Fortnite Crew (Отряд) на 1 месяц: скин + 1000 V-Bucks. После оплаты бот выдаст ключ и инструкцию по активации.",
     "photo": "assets/design/cover_fn_crew.png",
-    "funpay_id": "81495321",
-    "instruction": "➡️ <b>ИНСТРУКЦИЯ ПОСЛЕ ПОКУПКИ</b>\n\n1️⃣ Открываем — https://clck.ru/3Vj3Qw\n2️⃣ Вводим ключ пополнения\n3️⃣ Нажимаем «Получить код Epic» и копируем весь текст\n4️⃣ Вставляем полученный текст на сайте и нажимаем «Проверить Epic»\n\n❗️ При нажатии «Получить код Epic» появится чёрный фон и текст вида: {\"warning\":\"Do not share this\"} — копируем ВЕСЬ этот текст, он и есть ваш код авторизации. Это не ошибка, так и должно быть.\n\n❕ Если после «Проверить Epic» пишет, что код отклонён — авторизуйтесь в браузере в Epic Games.\n\n⚠️ Проблемы — сообщите продавцу, отвечаем в течение 24 часов.\n⚠️ После активации ключа возврат/замена невозможны!"
+    "instruction": "➡️ <b>ИНСТРУКЦИЯ ПОСЛЕ ПОКУПКИ</b>\n\n1️⃣ Открываем — https://clck.ru/3Vj3Qw\n2️⃣ Вводим ключ пополнения\n3️⃣ Нажимаем «Получить код Epic» и копируем весь текст\n4️⃣ Вставляем полученный текст на сайте и нажимаем «Проверить Epic»\n\n❗️ При нажатии «Получить код Epic» появится чёрный фон и текст вида: {\"warning\":\"Do not share this\"} — копируем ВЕСЬ этот текст, он и есть ваш код авторизации. Это не ошибка, так и должно быть.\n\n❕ Если после «Проверить Epic» пишет, что код отклонён — авторизуйтесь в браузере в Epic Games.\n\n⚠️ Проблемы — сообщите продавцу, отвечаем в течение 24 часов.\n⚠️ После активации ключа возврат/замена невозможны!",
+    "byprice_key": "fortnite_crew_tr"
   },
   {
     "title": "Fortnite 1000 V-Bucks",
@@ -287,5 +287,29 @@
     "description": "Minecraft Xbox One. Код приходит автоматически после оплаты.",
     "photo": "assets/design/cover_minecraft_xbox_one.png",
     "fox_id": "product_01m88n136gejt86fykd6bkxbye"
+  },
+  {
+    "title": "Fortnite 2400 V-Bucks",
+    "category": "Fortnite",
+    "price": 1550,
+    "description": "2400 V-Bucks с зачислением на ваш Epic Games аккаунт. После оплаты бот выдаст код и ссылку активации.",
+    "photo": "assets/design/cover_fn_vb2400.png",
+    "byprice_key": "fortnite_vbucks_2400_tr"
+  },
+  {
+    "title": "Fortnite 4500 V-Bucks",
+    "category": "Fortnite",
+    "price": 2450,
+    "description": "4500 V-Bucks с зачислением на ваш Epic Games аккаунт. После оплаты бот выдаст код и ссылку активации.",
+    "photo": "assets/design/cover_fn_vb4500.png",
+    "byprice_key": "fortnite_vbucks_4500_tr"
+  },
+  {
+    "title": "Fortnite Starter Pack Искусный взлом",
+    "category": "Fortnite",
+    "price": 690,
+    "description": "Стартовый набор «Искусный взлом» (Mainframe Break) с активацией на вашем Epic Games аккаунте.",
+    "photo": "assets/design/cover_fn_starter.png",
+    "byprice_key": "fortnite_starter_mainframe_eg"
   }
 ]
