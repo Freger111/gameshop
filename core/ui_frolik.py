@@ -5,7 +5,9 @@
 """
 from __future__ import annotations
 
+import json
 import os
+import re
 
 from core import config, keyboards as kb
 
@@ -13,10 +15,17 @@ from core import config, keyboards as kb
 # Канал с отзывами: REVIEWS_URL=https://t.me/ваш_канал в .env. Если пусто — кнопка покажет заглушку.
 REVIEWS_URL = getattr(config, "REVIEWS_URL", "") or os.getenv("REVIEWS_URL", "")
 
-# Кастомные эмодзи-иконки на кнопках (Bot API 9.4). Работают, только если у владельца бота
-# есть Telegram Premium (или у бота куплены доп. юзернеймы на Fragment). Иначе поле игнорируется
-# и кнопка просто остаётся с обычным эмодзи в тексте. Заполните ID сами: {"магазин": "5368324170671202286"}
+# Кастомные (премиум) эмодзи на кнопках и цвета кнопок. Хранятся в базе (настройки),
+# меняются командами админа прямо в чате: /icon, /icons, /style (см. icon_help()).
+# Иконки показываются, только если у владельца бота есть Telegram Premium.
 ICONS: dict[str, str] = {}
+STYLES: dict[str, str] = {}
+DEFAULT_STYLES = {          # цвета по умолчанию: primary — синий, success — зелёный, danger — красный
+    "shop": "primary", "buy": "success", "paid": "success", "admok": "success",
+    "cancel": "danger", "admno": "danger",
+}
+DECOR = True                # выключается само, если Telegram отказался принимать иконки/цвета
+_decor_fails = 0
 
 # Обычные эмодзи для категорий (по ключевому слову в названии)
 CATEGORY_EMOJI = [
@@ -113,3 +122,116 @@ def profile_menu() -> dict:
 
 def back_to_menu() -> dict:
     return {"inline_keyboard": [[_btn("Назад", cb="menu")]]}
+
+
+# ---- премиум-эмодзи и цвета ------------------------------------------------------
+_EXACT = {"profile": "profile", "reviews": "reviews", "support": "support", "search": "search",
+          "cat_all": "all", "my": "my", "promo": "promo", "invite": "invite", "free": "free",
+          "docs": "docs", "help": "help", "adm": "admin", "gal": "gallery"}
+_LEAD = re.compile(r"^[^\w«\"(]+")
+_TAIL = re.compile(r"[^\w»\".!?)]+$")
+
+
+def _plain(text: str) -> str:
+    """Текст кнопки без эмодзи по краям (чтобы иконка не дублировала смайлик)."""
+    return _TAIL.sub("", _LEAD.sub("", text)).strip()
+
+
+def key_for(btn: dict) -> str | None:
+    """Определяет «ключ» кнопки — по нему подбираются иконка и цвет."""
+    text = btn.get("text", "")
+    cb = btn.get("callback_data")
+    if not cb:
+        return "reviews" if _plain(text).lower().startswith("отзывы") else None
+    if cb == "catalog":
+        return "shop" if _plain(text).lower().startswith("магазин") else "back"
+    if cb == "menu":
+        return "back" if text.startswith(("←", "◀")) or _plain(text).lower().startswith("назад") else "menu"
+    if cb in _EXACT:
+        return _EXACT[cb]
+    if cb.startswith("cat:"):
+        return cb[4:]
+    return cb.split(":", 1)[0]
+
+
+def load(db) -> None:
+    """Читает иконки и цвета из базы (вызывается при старте и после /icon, /style)."""
+    for target, name in ((ICONS, "ui_icons"), (STYLES, "ui_styles")):
+        try:
+            data = json.loads(db.get_setting(name) or "{}")
+        except Exception:
+            data = {}
+        target.clear()
+        target.update({str(k): str(v) for k, v in data.items()})
+
+
+def _save(db, target: dict, name: str, key: str, value: str | None) -> None:
+    if value:
+        target[key] = value
+    else:
+        target.pop(key, None)
+    db.set_setting(name, json.dumps(target, ensure_ascii=False))
+
+
+def set_icon(db, key: str, emoji_id: str | None) -> None:
+    _save(db, ICONS, "ui_icons", key, emoji_id)
+
+
+def set_style(db, key: str, style: str | None) -> None:
+    _save(db, STYLES, "ui_styles", key, style)
+
+
+def decorate(markup: dict | None) -> dict | None:
+    """Возвращает копию клавиатуры с иконками (icon_custom_emoji_id) и цветами (style)."""
+    if not markup or not DECOR or "inline_keyboard" not in markup:
+        return markup
+    rows = []
+    for row in markup["inline_keyboard"]:
+        new_row = []
+        for btn in row:
+            btn = dict(btn)
+            key = key_for(btn)
+            if key:
+                style = STYLES.get(key) or DEFAULT_STYLES.get(key)
+                if style:
+                    btn["style"] = style
+                icon = ICONS.get(key)
+                if icon:
+                    btn["icon_custom_emoji_id"] = icon
+                    btn["text"] = _plain(btn["text"]) or btn["text"]
+            new_row.append(btn)
+        rows.append(new_row)
+    return {**markup, "inline_keyboard": rows}
+
+
+def decor_failed() -> None:
+    """Вызывается, когда сообщение с иконками не ушло, а без них ушло."""
+    global DECOR, _decor_fails
+    _decor_fails += 1
+    if _decor_fails >= 2:
+        DECOR = False
+
+
+def icon_help() -> str:
+    return (
+        "🎨 <b>Премиум-эмодзи и цвета кнопок</b>\n\n"
+        "<b>/icon ключ 🔥</b> — поставить иконку (вставьте премиум-эмодзи из панели эмодзи)\n"
+        "<b>/icon ключ -</b> — убрать иконку\n"
+        "<b>/style ключ success</b> — цвет: <code>primary</code> синий, <code>success</code> зелёный, "
+        "<code>danger</code> красный, <code>-</code> убрать\n"
+        "<b>/icons</b> — что настроено сейчас\n\n"
+        "<b>Ключи:</b> shop, profile, reviews, support, back, search, all, my, promo, invite, "
+        "free, docs, help, buy, paid, cancel, admok, admno, а для разделов — их название "
+        "(например <code>Fortnite</code>).\n\n"
+        "Иконки видны, только если у владельца бота есть Telegram Premium."
+    )
+
+
+def icons_overview() -> str:
+    lines = ["🎨 <b>Сейчас настроено</b>", ""]
+    keys = sorted(set(ICONS) | set(STYLES) | set(DEFAULT_STYLES))
+    for k in keys:
+        icon = f"иконка <code>{ICONS[k]}</code>" if k in ICONS else "без иконки"
+        style = STYLES.get(k) or DEFAULT_STYLES.get(k) or "—"
+        lines.append(f"• <b>{k}</b>: {icon}, цвет {style}")
+    return "\n".join(lines)

@@ -91,21 +91,32 @@ class ShopBot:
         self.awaiting_photo: dict[int, int] = {}
         self.username = ""
         self.offset = 0
+        ui.load(db)
 
     # ---------- отправка ----------
+    def _send(self, method: str, params: dict, markup: dict | None, files: dict | None = None) -> dict:
+        """Отправка с иконками/цветами кнопок; если Telegram их не принял — шлём обычные кнопки."""
+        fancy = ui.decorate(markup)
+        if fancy is not None and fancy != markup:
+            try:
+                return self.tg.call(method, files=files, reply_markup=fancy, **params)
+            except Exception:
+                result = self.tg.call(method, files=files, reply_markup=markup, **params)
+                ui.decor_failed()
+                return result
+        return self.tg.call(method, files=files, reply_markup=markup, **params)
+
     def say(self, chat_id: int, text: str, markup: dict | None = None) -> dict:
-        return self.tg.call("sendMessage", chat_id=chat_id, text=text[:4000],
-                            parse_mode="HTML", reply_markup=markup,
-                            disable_web_page_preview=True)
+        return self._send("sendMessage",
+                          dict(chat_id=chat_id, text=text[:4000], parse_mode="HTML",
+                               disable_web_page_preview=True), markup)
 
     def say_photo(self, chat_id: int, photo, caption: str, markup: dict | None = None) -> dict:
+        params = dict(chat_id=chat_id, caption=caption[:1000], parse_mode="HTML")
         if isinstance(photo, bytes):
-            return self.tg.call("sendPhoto",
-                                files={"photo": ("cover.jpg", photo, "image/jpeg")},
-                                chat_id=chat_id, caption=caption[:1000],
-                                parse_mode="HTML", reply_markup=markup)
-        return self.tg.call("sendPhoto", chat_id=chat_id, photo=photo,
-                            caption=caption[:1000], parse_mode="HTML", reply_markup=markup)
+            return self._send("sendPhoto", params, markup,
+                              files={"photo": ("cover.jpg", photo, "image/jpeg")})
+        return self._send("sendPhoto", {**params, "photo": photo}, markup)
 
     def send_banner(self, chat_id: int, caption: str, markup: dict) -> None:
         # версия баннера: меняем её, когда обновляем оформление,
@@ -341,6 +352,10 @@ class ShopBot:
             self.say(chat_id, f"✅ Фото сохранено для товара <b>{product.get('title', product_id)}</b>.")
             return
 
+        if text.startswith(("/icon", "/style")) and self.is_admin(user_id):
+            self.icon_command(chat_id, msg, text)
+            return
+
         if user_id in self.wizards and text and not text.startswith("/"):
             self.wizard_step(chat_id, user_id, text)
             return
@@ -447,6 +462,37 @@ class ShopBot:
             self.show_admin(chat_id, user_id)
         else:
             self.say(chat_id, "Выберите раздел 👇", ui.main_menu(self.is_admin(user_id)))
+
+    def icon_command(self, chat_id: int, msg: dict, text: str) -> None:
+        """/icon ключ <премиум-эмодзи> · /icon ключ - · /style ключ цвет · /icons"""
+        if text.startswith("/icons"):
+            self.say(chat_id, ui.icons_overview())
+            return
+        is_style = text.startswith("/style")
+        head = "/style" if is_style else "/icon"
+        entities = [e for e in (msg.get("entities") or []) if e.get("type") == "custom_emoji"]
+        if not is_style and entities:
+            first = entities[0]
+            raw = text.encode("utf-16-le")
+            key = raw[:first["offset"] * 2].decode("utf-16-le")[len(head):].strip()
+            emoji_id = first["custom_emoji_id"]
+            if not key:
+                self.say(chat_id, f"ID этого эмодзи: <code>{emoji_id}</code>\n"
+                                  f"Чтобы поставить на кнопку: <code>/icon ключ</code> + эмодзи.")
+                return
+            ui.set_icon(self.db, key, emoji_id)
+            self.say(chat_id, f"✅ Иконка для <b>{key}</b> сохранена. Откройте меню (/start) и проверьте.")
+            return
+        parts = text.split(maxsplit=2)
+        if len(parts) >= 3 and parts[2].strip() == "-":
+            (ui.set_style if is_style else ui.set_icon)(self.db, parts[1], None)
+            self.say(chat_id, f"✅ Для <b>{parts[1]}</b> настройка убрана.")
+            return
+        if is_style and len(parts) == 3 and parts[2].strip() in ("primary", "success", "danger"):
+            ui.set_style(self.db, parts[1], parts[2].strip())
+            self.say(chat_id, f"✅ Кнопка <b>{parts[1]}</b> теперь {parts[2].strip()}.")
+            return
+        self.say(chat_id, ui.icon_help())
 
     def apply_promo(self, chat_id: int, user_id: int, code: str) -> None:
         ok, result = self.db.activate_promo(user_id, code)
@@ -1246,6 +1292,23 @@ def selftest() -> int:
     before_gallery = t.count("sendPhoto")
     cb(42, "gal")
     check("галерея присылает картинки", t.count("sendPhoto") - before_gallery >= 2)
+
+    print("15. Премиум-эмодзи и цветные кнопки")
+    cmd_text = "/icon shop 🔥"
+    bot.handle_update({"message": {"chat": {"id": 1}, "from": {"id": 1}, "text": cmd_text,
+                                   "entities": [{"type": "custom_emoji", "offset": 11, "length": 2,
+                                                 "custom_emoji_id": "5368324170671202286"}]}})
+    cb(42, "menu")
+    shown = json.dumps(t.last_markup(), ensure_ascii=False)
+    check("иконка попала на кнопку «Магазин»", "5368324170671202286" in shown)
+    check("у кнопки магазина есть цвет", '"style": "primary"' in shown)
+    msg(1, "/icon shop -")
+    cb(42, "menu")
+    check("иконка убирается",
+          "5368324170671202286" not in json.dumps(t.last_markup(), ensure_ascii=False))
+    cb(42, f"buy:{fid}")
+    check("«Я оплатил» зелёная",
+          '"style": "success"' in json.dumps(t.last_markup(), ensure_ascii=False))
 
     print("\nИтог:", "всё работает" if ok else "есть ошибки")
     return 0 if ok else 1
