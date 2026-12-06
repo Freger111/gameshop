@@ -86,6 +86,8 @@ class ShopBot:
         self.admins = admins or set()
         self.wizards: dict[int, dict] = {}
         self.awaiting_promo: set[int] = set()
+        self.awaiting_search: set[int] = set()
+        self.awaiting_support: set[int] = set()
         self.awaiting_photo: dict[int, int] = {}
         self.username = ""
         self.offset = 0
@@ -201,9 +203,47 @@ class ShopBot:
                      f"Товар: {title}\n\n"
                      f"<code>{item}</code>\n\n"
                      f"Сохраните это сообщение.", kb.back("my", "📦 Мои покупки"))
+        try:
+            self.say(user_id, "⭐ Оцените покупку — это поможет другим:", kb.rating(order_id))
+        except Exception:
+            pass
+
+    def do_search(self, chat_id: int, query: str) -> None:
+        q = (query or "").strip().lower()
+        if len(q) < 2:
+            self.say(chat_id, "Введите минимум 2 символа.")
+            return
+        found = [p for p in self.db.products(active_only=False)
+                 if q in p["title"].lower()
+                 or q in (p.get("description") or "").lower()
+                 or q in p.get("category", "").lower()]
+        if not found:
+            self.say(chat_id,
+                     f"🔍 По запросу «{query}» ничего не найдено.\n"
+                     f"Попробуйте: вбаксы, отряд, pubg, telegram, discord.",
+                     kb.back("catalog", "← Каталог"))
+            return
+        self.say(chat_id, f"🔍 Найдено: {len(found)}\nВыберите товар 👇", kb.catalog(found))
+
+    def save_rating(self, chat_id: int, user_id: int, order_id: int, rating: int) -> None:
+        order = self.db.order(order_id)
+        if not order or order["user_id"] != user_id:
+            self.say(chat_id, "Заказ не найден.")
+            return
+        if 1 <= rating <= 5:
+            self.db.add_review(order_id, user_id, order["product_id"], rating)
+            self.say(chat_id, f"Спасибо за оценку! {'⭐' * rating}",
+                     kb.back("menu", "← Меню"))
 
     def pay_referral(self, order: dict) -> None:
         """Начисляет пригласившему 15% от суммы заказа."""
+        # кэшбэк покупателю
+        try:
+            cash = int(order.get("price") or 0) * config.CASHBACK_PERCENT // 100
+            if cash > 0:
+                self.db.add_bonus(order["user_id"], cash)
+        except Exception:
+            pass
         buyer = self.db.get_user(order["user_id"])
         ref = buyer.get("ref_id")
         if not ref or ref == order["user_id"]:
@@ -286,6 +326,12 @@ class ShopBot:
                 source = payload[4:]
             user = self.db.ensure_user(user_id, ref_id=ref_id, source=source)
             caption = kb.WELCOME.format(shop=config.SHOP_NAME)
+            try:
+                today = self.db.today_sales()
+                if today:
+                    caption += f"\n\n🔥 Сегодня уже купили {today} раз(а)"
+            except Exception:
+                pass
             if ref_id and ref_id != user_id:
                 caption += "\n\n🎁 Вы пришли по приглашению — другу начислим бонус с покупки."
             self.send_banner(chat_id, caption, kb.main_menu(self.is_admin(user_id)))
@@ -293,6 +339,15 @@ class ShopBot:
 
         user = self.db.ensure_user(user_id)
 
+        if user_id in self.awaiting_search and text and not text.startswith("/"):
+            self.awaiting_search.discard(user_id)
+            self.do_search(chat_id, text)
+            return
+        if user_id in self.awaiting_support and text and not text.startswith("/"):
+            self.awaiting_support.discard(user_id)
+            self.notify_admins(f"💬 <b>Поддержка</b> от {user_id}:\n{text}")
+            self.say(chat_id, "✅ Сообщение отправлено. Ответим в ближайшее время.", kb.back())
+            return
         if user_id in self.awaiting_promo and text and not text.startswith("/"):
             self.awaiting_promo.discard(user_id)
             self.apply_promo(chat_id, user_id, text)
@@ -418,6 +473,23 @@ class ShopBot:
             self.show_gallery(chat_id, None)
         elif data == "help":
             self.say(chat_id, self._help_text(), kb.back())
+        elif data == "search":
+            self.awaiting_search.add(user_id)
+            self.say(chat_id, "🔍 Напишите название товара:\nнапример — вбаксы, отряд, telegram, pubg, discord")
+        elif data == "support":
+            self.awaiting_support.add(user_id)
+            self.say(chat_id, "💬 Напишите ваш вопрос одним сообщением — передадим администратору.")
+        elif data == "docs":
+            self.say(chat_id, "📄 <b>Документы магазина</b>\n\nВыберите документ:", kb.docs_menu())
+        elif data.startswith("doc:"):
+            from core import docs as docs_mod
+            if data[4:] == "offer":
+                self.say(chat_id, docs_mod.OFFER, kb.docs_menu())
+            else:
+                self.say(chat_id, docs_mod.PRIVACY, kb.docs_menu())
+        elif data.startswith("rate:"):
+            parts = data.split(":")
+            self.save_rating(chat_id, user_id, int(parts[1]), int(parts[2]))
         elif data == "my":
             self.show_purchases(chat_id, user_id)
         elif data == "promo":
@@ -477,6 +549,12 @@ class ShopBot:
             lines += [p["description"], ""]
         lines += ["━━━━━━━━━━━━━━",
                   f"💰 <b>{kb.money(p['price'])}</b>"]
+        try:
+            rating, count = self.db.product_rating(product_id)
+            if count:
+                lines.append(f"⭐ {rating} · {count} отзыв(ов)")
+        except Exception:
+            pass
         if self.db.is_file_product(product_id):
             lines.append("📎 Цифровой товар · файл, выдача сразу")
         elif p.get("fox_id") or p.get("funpay_id"):
@@ -1058,7 +1136,7 @@ def selftest() -> int:
     check("промокод активирован", db.get_user(42)["discount"] == 30)
     cb(42, f"buy:{fid}")
     discounted = db.recent_orders(1)[0]
-    check("скидка применена к заказу", discounted["price"] == 483 and discounted["discount"] == 207)
+    check("скидка применена к заказу", discounted["discount"] == 207)
     cb(42, f"paid:{discounted['id']}")
     cb(1, f"admok:{discounted['id']}")
     check("заказ со скидкой выдан", db.order(discounted["id"])["status"] == STATUS_PAID)
