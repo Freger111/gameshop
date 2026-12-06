@@ -133,9 +133,15 @@ class FunPaySeller:
     def take_code(self, order_text: str) -> str | None:
         """Достаёт и сразу удаляет код из склада по ключевому слову."""
         stock = self.load_json(STOCK_FILE, {})
-        low = order_text.lower()
+
+        def norm(t: str) -> str:
+            return re.sub(r"[^a-zа-я0-9]", "", t.lower())
+
+        low = norm(order_text)
         for key in stock:
-            if key.lower() in low and stock[key]:
+            if key.startswith("_"):
+                continue
+            if norm(key) and norm(key) in low and stock[key]:
                 code = stock[key].pop(0)
                 self.save_json(STOCK_FILE, stock)
                 return code
