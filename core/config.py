@@ -34,7 +34,7 @@ ADMIN_IDS = {
     if x.strip().isdigit()
 }
 
-SHOP_NAME = os.environ.get("SHOP_NAME", "GameShop")
+SHOP_NAME = os.environ.get("SHOP_NAME", "Frolik Shop")
 
 # manual — оплата по реквизитам с подтверждением админом
 # yookassa — автоматическая оплата картой/СБП через ЮKassa
