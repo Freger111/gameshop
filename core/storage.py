@@ -68,8 +68,18 @@ CREATE TABLE IF NOT EXISTS promo_uses (
     used_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, code)
 );
+CREATE TABLE IF NOT EXISTS reviews (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id   INTEGER NOT NULL,
+    user_id    INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    rating     INTEGER NOT NULL,
+    text       TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_stock_product ON stock(product_id, used);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
 """
 
 STATUS_PENDING = "pending"          # ждёт оплаты
@@ -465,3 +475,50 @@ class Storage:
         return {"products": products, "stock": stock, "orders": paid["c"],
                 "revenue": paid["s"], "awaiting": awaiting, "buyers": buyers,
                 "today_orders": today["c"], "today_revenue": today["s"]}
+
+    # ---------- отзывы ----------
+    def add_review(self, order_id: int, user_id: int, product_id: int,
+                   rating: int, text: str = "") -> bool:
+        with self.lock:
+            if self.db.execute("SELECT 1 FROM reviews WHERE order_id = ?",
+                               (order_id,)).fetchone():
+                return False
+            self.db.execute(
+                "INSERT INTO reviews(order_id, user_id, product_id, rating, text, created_at)"
+                " VALUES(?,?,?,?,?,?)",
+                (order_id, user_id, product_id, int(rating), text, int(time.time())))
+            self.db.commit()
+            return True
+
+    def product_rating(self, product_id: int) -> tuple[float, int]:
+        with self.lock:
+            row = self.db.execute(
+                "SELECT COALESCE(AVG(rating),0) a, COUNT(*) c FROM reviews"
+                " WHERE product_id = ?", (product_id,)).fetchone()
+        return round(float(row["a"] or 0), 1), int(row["c"] or 0)
+
+    def product_reviews(self, product_id: int, limit: int = 3) -> list[dict]:
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT rating, text, created_at FROM reviews WHERE product_id = ?"
+                " ORDER BY id DESC LIMIT ?", (product_id, limit)).fetchall()
+        return [dict(r) for r in rows]
+
+    def today_sales(self) -> int:
+        with self.lock:
+            row = self.db.execute(
+                "SELECT COUNT(*) c FROM orders WHERE status = ? AND created_at > ?",
+                (STATUS_PAID, int(time.time()) - 86400)).fetchone()
+        return int(row["c"] or 0)
+
+    # ---------- бонусы ----------
+    def add_bonus(self, user_id: int, amount: int) -> int:
+        if amount <= 0:
+            return 0
+        with self.lock:
+            self.db.execute("UPDATE users SET balance = balance + ? WHERE id = ?",
+                            (int(amount), user_id))
+            self.db.commit()
+            row = self.db.execute("SELECT balance FROM users WHERE id = ?",
+                                  (user_id,)).fetchone()
+        return int(row["balance"] or 0) if row else 0
