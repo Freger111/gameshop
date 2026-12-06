@@ -661,6 +661,12 @@ class ShopBot:
             self.say(chat_id, "Заказ не найден.")
             return
         product = self.db.get_product(order["product_id"]) or {}
+        # ByPrice: админ подтвердил — покупаем код в фоне
+        if product.get("byprice_key"):
+            self.say(chat_id, f"⏳ Заказ #{order_id}: покупаю код на ByPrice...")
+            threading.Thread(target=self._byprice_fulfill,
+                             args=(order_id, order, product), daemon=True).start()
+            return
         # FunPay: админ подтвердил оплату — покупаем лот в фоне
         if product.get("funpay_id"):
             self.say(chat_id, f"⏳ Заказ #{order_id}: закупаю на FunPay...")
@@ -714,6 +720,11 @@ class ShopBot:
         if not order or order["status"] == STATUS_PAID:
             return
         product = self.db.get_product(order["product_id"]) or {}
+        # ByPrice: покупаем код активации
+        if product.get("byprice_key"):
+            threading.Thread(target=self._byprice_fulfill,
+                             args=(order_id, order, product), daemon=True).start()
+            return
         # 0) FunPay: закупаем лот в фоне (продавец может отвечать долго)
         if product.get("funpay_id"):
             threading.Thread(target=self._funpay_fulfill,
@@ -750,6 +761,30 @@ class ShopBot:
             self.pay_referral(order)
         except Exception:
             pass
+
+    def _byprice_fulfill(self, order_id: int, order: dict, product: dict) -> None:
+        """Покупка кода в ByPrice и выдача клиенту."""
+        from core import byprice
+        try:
+            status, code, url = byprice.buy(product["byprice_key"], 1)
+            if status == "fulfilled" and code:
+                text = code
+                if url:
+                    text += f"\n\n🔗 Ссылка активации:\n{url}"
+                self.db.set_status(order_id, STATUS_PAID)
+                try:
+                    self.deliver_to_user(order["user_id"], order_id,
+                                         product.get("title", ""), text)
+                    self.pay_referral(order)
+                except Exception:
+                    pass
+                self.notify_admins(f"💰 ByPrice-продажа #{order_id}: {product.get('title')}")
+            else:
+                self.db.set_status(order_id, STATUS_AWAITING)
+                self.notify_admins(f"⚠️ ByPrice не выдал заказ #{order_id}: {status}")
+        except Exception as exc:
+            self.db.set_status(order_id, STATUS_AWAITING)
+            self.notify_admins(f"⚠️ ByPrice ошибка #{order_id}: {str(exc)[:120]}")
 
     def _funpay_fulfill(self, order_id: int, order: dict, product: dict) -> None:
         """Покупка лота на FunPay и выдача кода из чата с продавцом."""
