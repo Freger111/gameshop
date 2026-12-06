@@ -108,7 +108,7 @@ class ShopBot:
     def send_banner(self, chat_id: int, caption: str, markup: dict) -> None:
         # версия баннера: меняем её, когда обновляем оформление,
         # чтобы старый file_id не залипал в кэше Telegram
-        key = "banner_file_id_v3"
+        key = "banner_file_id_v4"
         file_id = self.db.get_setting(key)
         if file_id:
             try:
