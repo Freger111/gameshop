@@ -37,9 +37,9 @@ ADMIN_IDS = {
 SHOP_NAME = os.environ.get("SHOP_NAME", "Frolik Shop")
 
 # manual — оплата по реквизитам с подтверждением админом
+# freekassa — автоматическая оплата картой/СБП через FreeKassa (автоотгрузка)
 # yookassa — автоматическая оплата картой/СБП через ЮKassa
-# freekassa — автоматическая оплата картой/СБП через FreeKassa
-PAYMENT_MODE = os.environ.get("PAYMENT_MODE", "manual").lower()
+PAYMENT_MODE = os.environ.get("PAYMENT_MODE", "freekassa").lower()
 
 PAY_CARD = os.environ.get("PAY_CARD", "")
 PAY_SBP = os.environ.get("PAY_SBP", "")          # телефон или ссылка СБП
@@ -49,6 +49,17 @@ PAY_NOTE = os.environ.get("PAY_NOTE", "В комментарии к перево
 YOOKASSA_SHOP_ID = os.environ.get("YOOKASSA_SHOP_ID", "")
 YOOKASSA_SECRET = os.environ.get("YOOKASSA_SECRET", "")
 RETURN_URL = os.environ.get("RETURN_URL", "")
+
+# FreeKassa: ID магазина, секретное слово и порт вебхука
+FREEKASSA_ID = os.environ.get("FREEKASSA_ID", "")
+FREEKASSA_SECRET = os.environ.get("FREEKASSA_SECRET", "")
+FREEKASSA_PORT = int(os.environ.get("FREEKASSA_PORT", "8080"))
+
+# CryptoBot (Crypto Pay): приём крипты с мгновенным выводом
+CRYPTOBOT_TOKEN = os.environ.get("CRYPTOBOT_TOKEN", "")
+CRYPTOBOT_ASSET = os.environ.get("CRYPTOBOT_ASSET", "USDT")
+# курс для перевода рублей в крипту (пересчитывай при изменении рынка)
+USDT_RUB_RATE = float(os.environ.get("USDT_RUB_RATE", "90"))
 
 
 # FoxReload — оптовый поставщик цифровых товаров (дропшиппинг по API)
@@ -70,7 +81,3 @@ CASHBACK_PERCENT = int(os.environ.get("CASHBACK_PERCENT", "5"))
 
 # ByPrice — магазин кодов активации (Store API, Bearer-токен)
 BYPRICE_API_TOKEN = os.environ.get("BYPRICE_API_TOKEN", "")
-
-# Канал для автопубликации хороших отзывов (-100...) и ссылка для кнопки «Отзывы»
-REVIEWS_CHANNEL_ID = os.environ.get("REVIEWS_CHANNEL_ID", "")
-REVIEWS_URL = os.environ.get("REVIEWS_URL", "")
