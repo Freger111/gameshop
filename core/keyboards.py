@@ -148,6 +148,22 @@ def pay_manual(order_id: int) -> dict:
     ]}
 
 
+def crypto_pay(url: str, order_id: int) -> dict:
+    rows = []
+    if url:
+        rows.append([{"text": "🪙 Оплатить", "url": url}])
+    rows.append([{"text": "🔄 Проверить оплату", "callback_data": f"cryptocheck:{order_id}"}])
+    rows.append([{"text": "← Отменить", "callback_data": f"cancel:{order_id}"}])
+    return {"inline_keyboard": rows}
+
+
+def crypto_check(order_id: int) -> dict:
+    return {"inline_keyboard": [
+        [{"text": "🔄 Проверить оплату", "callback_data": f"cryptocheck:{order_id}"}],
+        [{"text": "← Меню", "callback_data": "menu"}],
+    ]}
+
+
 def pay_link(url: str, order_id: int) -> dict:
     return {"inline_keyboard": [
         [{"text": "💳 Перейти к оплате", "url": url}],
