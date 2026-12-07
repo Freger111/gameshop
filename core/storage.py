@@ -152,11 +152,6 @@ class Storage:
             self.db.execute("CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)")
 
     # ---------- настройки ----------
-    def all_user_ids(self) -> list[int]:
-        with self.lock:
-            rows = self.db.execute("SELECT id FROM users").fetchall()
-        return [r["id"] for r in rows]
-
     def get_setting(self, key: str, default: str = "") -> str:
         with self.lock:
             row = self.db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
@@ -312,6 +307,14 @@ class Storage:
             else:
                 self.db.execute("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))
             self.db.commit()
+
+    def crypto_pending_orders(self) -> list[dict]:
+        """Заказы, ожидающие оплаты через CryptoBot."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT * FROM orders WHERE status = ? AND charge_id LIKE 'cryptobot:%'",
+                (STATUS_PENDING,)).fetchall()
+        return [dict(r) for r in rows]
 
     def deliver(self, order_id: int, charge_id: str | None = None) -> tuple[str, str, str] | None:
         """Выдаёт товар со склада и помечает заказ оплаченным (одной транзакцией)."""
