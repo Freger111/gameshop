@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from core import byprice, config, foxreload  # noqa: E402
+from core import config, foxreload  # noqa: E402
 
 SEED = json.loads((Path(__file__).parent / "products_seed.json").read_text(encoding="utf-8-sig"))
 
@@ -32,9 +32,3 @@ if foxreload.ready():
              lambda: foxreload.product(fox["fox_id"]))
 else:
     print("FOXRELOAD_API_KEY не задан — пропускаю FoxReload")
-
-if byprice.ready():
-    show("ByPrice: кошелёк", byprice.wallet)
-    show("ByPrice: первые 2 товара", lambda: byprice.products()[:2])
-else:
-    print("BYPRICE_API_TOKEN не задан — пропускаю ByPrice")

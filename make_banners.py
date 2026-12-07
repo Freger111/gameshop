@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1280, 420
 FONT_PATH = next((p for p in (
+    "assets/fonts/Montserrat-Italic.ttf",
     "fonts/Montserrat-Italic.ttf",
     "/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat-Italic[wght].ttf",
 ) if Path(p).exists()), None)
@@ -37,7 +38,7 @@ def background() -> Image.Image:
 
     # мягкое свечение в центре
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((W * 0.18, H * 0.05, W * 0.82, H * 0.95), fill=(255, 60, 170, 90))
+    ImageDraw.Draw(glow).ellipse((W * 0.18, H * 0.05, W * 0.82, H * 0.95), fill=PINK + (90,))
     img = Image.alpha_composite(img, glow.filter(ImageFilter.GaussianBlur(90)))
 
     # тонкая сетка
