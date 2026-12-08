@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import sys
@@ -19,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import config, design, keyboards as kb, payments  # noqa: E402
+from core import config, design, keyboards as kb, payments, ui_frolik as ui  # noqa: E402
 from core.storage import (STATUS_AWAITING, STATUS_CANCELED, STATUS_NO_STOCK,  # noqa: E402
                           STATUS_PAID, STATUS_PENDING, Storage)
 
@@ -89,23 +90,35 @@ class ShopBot:
         self.awaiting_search: set[int] = set()
         self.awaiting_support: set[int] = set()
         self.awaiting_photo: dict[int, int] = {}
+        self.pending_broadcast: dict[int, str] = {}
         self.username = ""
         self.offset = 0
+        ui.load(db)
 
     # ---------- отправка ----------
+    def _send(self, method: str, params: dict, markup: dict | None, files: dict | None = None) -> dict:
+        """Отправка с иконками/цветами кнопок; если Telegram их не принял — шлём обычные кнопки."""
+        fancy = ui.decorate(markup)
+        if fancy is not None and fancy != markup:
+            try:
+                return self.tg.call(method, files=files, reply_markup=fancy, **params)
+            except Exception:
+                result = self.tg.call(method, files=files, reply_markup=markup, **params)
+                ui.decor_failed()
+                return result
+        return self.tg.call(method, files=files, reply_markup=markup, **params)
+
     def say(self, chat_id: int, text: str, markup: dict | None = None) -> dict:
-        return self.tg.call("sendMessage", chat_id=chat_id, text=text[:4000],
-                            parse_mode="HTML", reply_markup=markup,
-                            disable_web_page_preview=True)
+        return self._send("sendMessage",
+                          dict(chat_id=chat_id, text=text[:4000], parse_mode="HTML",
+                               disable_web_page_preview=True), markup)
 
     def say_photo(self, chat_id: int, photo, caption: str, markup: dict | None = None) -> dict:
+        params = dict(chat_id=chat_id, caption=caption[:1000], parse_mode="HTML")
         if isinstance(photo, bytes):
-            return self.tg.call("sendPhoto",
-                                files={"photo": ("cover.jpg", photo, "image/jpeg")},
-                                chat_id=chat_id, caption=caption[:1000],
-                                parse_mode="HTML", reply_markup=markup)
-        return self.tg.call("sendPhoto", chat_id=chat_id, photo=photo,
-                            caption=caption[:1000], parse_mode="HTML", reply_markup=markup)
+            return self._send("sendPhoto", params, markup,
+                              files={"photo": ("cover.jpg", photo, "image/jpeg")})
+        return self._send("sendPhoto", {**params, "photo": photo}, markup)
 
     def send_banner(self, chat_id: int, caption: str, markup: dict) -> None:
         # версия баннера: меняем её, когда обновляем оформление,
@@ -123,6 +136,25 @@ class ShopBot:
             photo = ((result.get("result") or {}).get("photo") or [])
             if photo:
                 self.db.set_setting(key, photo[-1]["file_id"])
+        except Exception:
+            self.say(chat_id, caption, markup)
+
+    def send_screen(self, chat_id: int, key: str, filename: str, caption: str, markup: dict) -> None:
+        """Экран с баннером (как в tuzshop): file_id кэшируется, файл берётся из assets/."""
+        setting = f"screen_{key}_v1"
+        file_id = self.db.get_setting(setting)
+        if file_id:
+            try:
+                self.say_photo(chat_id, file_id, caption, markup)
+                return
+            except Exception:
+                pass
+        path = config.ROOT / "assets" / filename
+        try:
+            result = self.say_photo(chat_id, path.read_bytes(), caption, markup)
+            photo = ((result.get("result") or {}).get("photo") or [])
+            if photo:
+                self.db.set_setting(setting, photo[-1]["file_id"])
         except Exception:
             self.say(chat_id, caption, markup)
 
@@ -243,6 +275,20 @@ class ShopBot:
             self.db.add_review(order_id, user_id, order["product_id"], rating)
             self.say(chat_id, f"Спасибо за оценку! {'⭐' * rating}",
                      kb.back("menu", "← Меню"))
+            if rating >= 4:
+                self.post_review(order, rating)
+
+    def post_review(self, order: dict, rating: int) -> None:
+        """Хорошие оценки (4–5 ⭐) анонимно публикуются в канал отзывов."""
+        channel = getattr(config, "REVIEWS_CHANNEL_ID", "")
+        if not channel:
+            return
+        try:
+            title = (self.db.get_product(order["product_id"]) or {}).get("title", "товар")
+            self.say(channel, f"{'⭐' * rating}\n<b>Новый отзыв</b>\n\nПокупка: {title}\n"
+                              f"Оценка: {rating}/5\n\n🛍 {config.SHOP_NAME}")
+        except Exception:
+            pass
 
     def pay_referral(self, order: dict) -> None:
         """Начисляет пригласившему 15% от суммы заказа."""
@@ -322,6 +368,18 @@ class ShopBot:
             self.say(chat_id, f"✅ Фото сохранено для товара <b>{product.get('title', product_id)}</b>.")
             return
 
+        if text in ("/backup", "/stats") and self.is_admin(user_id):
+            self.admin_action(chat_id, user_id, text[1:])
+            return
+
+        if text.startswith("/broadcast") and self.is_admin(user_id):
+            self.start_broadcast(chat_id, user_id, payload)
+            return
+
+        if text.startswith(("/icon", "/style")) and self.is_admin(user_id):
+            self.icon_command(chat_id, msg, text)
+            return
+
         if user_id in self.wizards and text and not text.startswith("/"):
             self.wizard_step(chat_id, user_id, text)
             return
@@ -334,7 +392,7 @@ class ShopBot:
             elif payload.startswith("src_"):
                 source = payload[4:]
             user = self.db.ensure_user(user_id, ref_id=ref_id, source=source)
-            caption = kb.WELCOME.format(shop=config.SHOP_NAME)
+            caption = ui.WELCOME.format(shop=config.SHOP_NAME)
             try:
                 today = self.db.today_sales()
                 if today:
@@ -343,7 +401,8 @@ class ShopBot:
                 pass
             if ref_id and ref_id != user_id:
                 caption += "\n\n🎁 Вы пришли по приглашению — другу начислим бонус с покупки."
-            self.send_banner(chat_id, caption, kb.main_menu(self.is_admin(user_id)))
+            self.send_screen(chat_id, "main", "banner_main.jpg", caption,
+                             ui.main_menu(self.is_admin(user_id)))
             return
 
         user = self.db.ensure_user(user_id)
@@ -426,16 +485,72 @@ class ShopBot:
         elif text.startswith("/admin"):
             self.show_admin(chat_id, user_id)
         else:
-            self.say(chat_id, "Выберите раздел 👇", kb.main_menu(self.is_admin(user_id)))
+            self.say(chat_id, "Выберите раздел 👇", ui.main_menu(self.is_admin(user_id)))
+
+    def icon_command(self, chat_id: int, msg: dict, text: str) -> None:
+        """/icon ключ <премиум-эмодзи> · /icon ключ - · /style ключ цвет · /icons"""
+        if text.startswith("/icons"):
+            self.say(chat_id, ui.icons_overview())
+            return
+        is_style = text.startswith("/style")
+        head = "/style" if is_style else "/icon"
+        entities = [e for e in (msg.get("entities") or []) if e.get("type") == "custom_emoji"]
+        if not is_style and entities:
+            first = entities[0]
+            raw = text.encode("utf-16-le")
+            key = raw[:first["offset"] * 2].decode("utf-16-le")[len(head):].strip()
+            emoji_id = first["custom_emoji_id"]
+            if not key:
+                self.say(chat_id, f"ID этого эмодзи: <code>{emoji_id}</code>\n"
+                                  f"Чтобы поставить на кнопку: <code>/icon ключ</code> + эмодзи.")
+                return
+            ui.set_icon(self.db, key, emoji_id)
+            self.say(chat_id, f"✅ Иконка для <b>{key}</b> сохранена. Откройте меню (/start) и проверьте.")
+            return
+        parts = text.split(maxsplit=2)
+        if len(parts) >= 3 and parts[2].strip() == "-":
+            (ui.set_style if is_style else ui.set_icon)(self.db, parts[1], None)
+            self.say(chat_id, f"✅ Для <b>{parts[1]}</b> настройка убрана.")
+            return
+        if is_style and len(parts) == 3 and parts[2].strip() in ("primary", "success", "danger"):
+            ui.set_style(self.db, parts[1], parts[2].strip())
+            self.say(chat_id, f"✅ Кнопка <b>{parts[1]}</b> теперь {parts[2].strip()}.")
+            return
+        self.say(chat_id, ui.icon_help())
+
+    def start_broadcast(self, chat_id: int, user_id: int, text: str) -> None:
+        """/broadcast текст — показывает превью и просит подтвердить."""
+        if not text:
+            self.say(chat_id, "📣 <b>Рассылка</b>\n\nНапишите: <code>/broadcast ваш текст</code>\n"
+                              "Поддерживается HTML: &lt;b&gt;жирный&lt;/b&gt;, &lt;i&gt;курсив&lt;/i&gt;.")
+            return
+        count = len(self.db.all_user_ids())
+        self.pending_broadcast[user_id] = text
+        self.say(chat_id, f"📣 <b>Предпросмотр</b> (получателей: {count})\n\n{text}",
+                 {"inline_keyboard": [[
+                     {"text": "✅ Отправить всем", "callback_data": "bc:go"},
+                     {"text": "❌ Отмена", "callback_data": "bc:no"}]]})
+
+    def run_broadcast(self, admin_chat: int, text: str) -> None:
+        sent = failed = 0
+        for uid in self.db.all_user_ids():
+            try:
+                self.say(uid, text)
+                sent += 1
+            except Exception:
+                failed += 1
+            time.sleep(0.06)      # лимит Telegram — около 30 сообщений в секунду
+        self.say(admin_chat, f"📣 Рассылка завершена: доставлено {sent}, не доставлено {failed} "
+                             f"(обычно это те, кто заблокировал бота).")
 
     def apply_promo(self, chat_id: int, user_id: int, code: str) -> None:
         ok, result = self.db.activate_promo(user_id, code)
         if ok:
             self.say(chat_id,
                      f"🎉 Промокод активирован: скидка <b>{result}%</b>\n"
-                     f"Применится к следующей покупке.", kb.main_menu(self.is_admin(user_id)))
+                     f"Применится к следующей покупке.", ui.main_menu(self.is_admin(user_id)))
         else:
-            self.say(chat_id, f"⚠️ {result}", kb.main_menu(self.is_admin(user_id)))
+            self.say(chat_id, f"⚠️ {result}", ui.main_menu(self.is_admin(user_id)))
 
     def show_invite(self, chat_id: int, user_id: int) -> None:
         link = f"https://t.me/{self.username}?start=ref_{user_id}" if self.username \
@@ -447,7 +562,7 @@ class ShopBot:
                  f"на бонусный счёт. Бонусами можно оплачивать свои заказы.\n\n"
                  f"Ваша ссылка:\n<code>{link}</code>\n\n"
                  f"Бонусов на счету: <b>{kb.money(user.get('balance', 0))}</b>",
-                 kb.main_menu(self.is_admin(user_id)))
+                 ui.main_menu(self.is_admin(user_id)))
 
     def _help_text(self) -> str:
         admin = next(iter(self.admins), "")
@@ -471,7 +586,23 @@ class ShopBot:
             pass
 
         if data == "menu":
-            self.say(chat_id, "Главное меню 👇", kb.main_menu(self.is_admin(user_id)))
+            self.send_screen(chat_id, "main", "banner_main.jpg", "Главное меню 👇",
+                             ui.main_menu(self.is_admin(user_id)))
+        elif data in ("bc:go", "bc:no"):
+            text = self.pending_broadcast.pop(user_id, "")
+            if not self.is_admin(user_id) or not text:
+                self.say(chat_id, "Рассылка не найдена. Начните заново: /broadcast текст")
+            elif data == "bc:no":
+                self.say(chat_id, "Рассылка отменена.")
+            else:
+                self.say(chat_id, "📣 Отправляю… сообщу, когда закончу.")
+                threading.Thread(target=self.run_broadcast, args=(chat_id, text),
+                                 daemon=True).start()
+        elif data == "profile":
+            self.show_profile(chat_id, user_id)
+        elif data == "reviews":
+            self.say(chat_id, "⭐ <b>Отзывы</b>\n\nСкоро здесь появится канал с отзывами покупателей.",
+                     ui.back_to_menu())
         elif data == "catalog":
             self.show_categories(chat_id)
         elif data.startswith("cat:"):
@@ -542,8 +673,8 @@ class ShopBot:
         if not categories:
             self.say(chat_id, "🛍 Каталог пока пуст — заходите позже.", kb.back())
             return
-        self.say(chat_id, "🛍 <b>Каталог</b>\n\nВыберите раздел 👇",
-                 kb.categories(categories))
+        self.send_screen(chat_id, "shop", "banner_shop.jpg", "Выберите категорию",
+                         ui.categories(categories))
 
     def show_catalog(self, chat_id: int, category: str | None = None) -> None:
         products = self.db.products(category=category)
@@ -949,6 +1080,20 @@ class ShopBot:
                 return
             time.sleep(5)
 
+    def show_profile(self, chat_id: int, user_id: int) -> None:
+        user = self.db.get_user(user_id) or {}
+        try:
+            bought = sum(1 for r in self.db.purchases(user_id) if r["status"] == STATUS_PAID)
+        except Exception:
+            bought = 0
+        lines = ["🪪 <b>Профиль</b>", "",
+                 f"🆔 ID: <code>{user_id}</code>",
+                 f"🛒 Покупок: <b>{bought}</b>",
+                 f"💰 Бонусы: <b>{kb.money(user.get('balance', 0))}</b>"]
+        if user.get("discount"):
+            lines.append(f"🎟 Скидка по промокоду: <b>{user['discount']}%</b>")
+        self.say(chat_id, "\n".join(lines), ui.profile_menu())
+
     # ---------- история ----------
     def show_purchases(self, chat_id: int, user_id: int) -> None:
         rows = self.db.purchases(user_id)
@@ -1004,15 +1149,27 @@ class ShopBot:
             self.show_orders(chat_id)
         elif action == "stats":
             s = self.db.stats()
-            self.say(chat_id,
-                     f"📊 <b>Статистика</b>\n\n"
-                     f"Товаров: {s['products']}\n"
-                     f"На складе: {s['stock']} шт.\n"
-                     f"Продаж всего: {s['orders']}\n"
-                     f"Выручка: <b>{kb.money(s['revenue'])}</b>\n"
-                     f"За сутки: {s['today_orders']} продаж на {kb.money(s['today_revenue'])}\n"
-                     f"Ждут подтверждения: {s['awaiting']}\n"
-                     f"Покупателей: {s['buyers']}", kb.admin_panel())
+            r = self.db.stats_report()
+            lines = ["📊 <b>Статистика</b>", "",
+                     "<b>Выручка и продажи</b>"]
+            for key, label in (("day", "24 часа"), ("week", "7 дней"), ("month", "30 дней")):
+                p = r[key]
+                lines.append(f"• {label}: <b>{kb.money(p['revenue'])}</b> · {p['orders']} прод. "
+                             f"· +{p['new_users']} польз.")
+            lines.append(f"• Всего: <b>{kb.money(s['revenue'])}</b> · {s['orders']} прод. "
+                         f"· {s['buyers']} покупателей")
+            if r["top"]:
+                lines += ["", "<b>Топ товаров за 30 дней</b>"]
+                lines += [f"{i}. {t['title']} — {t['c']} шт. ({kb.money(t['s'])})"
+                          for i, t in enumerate(r["top"], 1)]
+            avg, cnt = r["rating"]
+            lines += ["", f"👥 Пользователей: {r['users_total']}",
+                      f"⭐ Средняя оценка: {avg:.1f} ({cnt} отз.)" if cnt else "⭐ Оценок пока нет",
+                      f"📦 Товаров: {s['products']} · на складе: {s['stock']} шт.",
+                      f"⏳ Ждут подтверждения: {s['awaiting']}"]
+            self.say(chat_id, "\n".join(lines), kb.admin_panel())
+        elif action == "backup":
+            self.send_backup([chat_id])
         elif action.startswith("stock:"):
             product_id = int(action.split(":")[1])
             p = self.db.get_product(product_id)
@@ -1074,7 +1231,55 @@ class ShopBot:
                      kb.admin_panel())
 
     # ---------- цикл ----------
+    def make_backup(self) -> Path:
+        """Делает сжатую копию базы в data/backups/, хранит последние 7."""
+        folder = Path(self.db.path).parent / "backups"
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M", time.localtime())
+        raw = folder / f"shop-{stamp}.db"
+        self.db.backup_to(raw)
+        packed = folder / f"shop-{stamp}.db.gz"
+        with open(raw, "rb") as src, gzip.open(packed, "wb", compresslevel=6) as dst:
+            dst.write(src.read())
+        raw.unlink(missing_ok=True)
+        for old in sorted(folder.glob("shop-*.db.gz"))[:-7]:
+            old.unlink(missing_ok=True)
+        return packed
+
+    def send_backup(self, chat_ids) -> None:
+        try:
+            path = self.make_backup()
+            data = path.read_bytes()
+        except Exception as exc:
+            for chat in chat_ids:
+                self.say(chat, f"❌ Не удалось сделать бэкап: {exc}")
+            return
+        size = f"{len(data) / 1024:.0f} КБ"
+        for chat in chat_ids:
+            try:
+                self.tg.call("sendDocument", chat_id=chat, files={
+                    "document": (path.name, data, "application/gzip")},
+                    caption=f"💾 Бэкап базы · {size}\nХранить в надёжном месте: внутри ключи и данные "
+                            f"покупателей. Для восстановления распакуйте и положите как data/shop.db.")
+            except Exception:
+                pass
+        self.db.set_setting("last_backup", str(int(time.time())))
+
+    def backup_loop(self) -> None:
+        hours = getattr(config, "BACKUP_HOURS", 24)
+        if hours <= 0 or not self.admins:
+            return
+        while True:
+            try:
+                last = int(self.db.get_setting("last_backup") or 0)
+                if time.time() - last >= hours * 3600:
+                    self.send_backup(sorted(self.admins))
+            except Exception:
+                pass
+            time.sleep(1800)
+
     def poll_forever(self) -> None:
+        threading.Thread(target=self.backup_loop, daemon=True).start()
         try:
             self.username = (self.tg.call("getMe").get("result") or {}).get("username", "")
         except Exception:
@@ -1260,7 +1465,10 @@ def selftest() -> int:
 
     print("12. Цифровой товар-файл")
     fid = db.add_product("OBS-пак", "Оверлеи и звуки", 690)
-    db.add_stock(fid, ["file:assets/obs_pack.zip"])
+    test_zip = config.ROOT / "data" / "_selftest_pack.zip"
+    test_zip.parent.mkdir(exist_ok=True)
+    test_zip.write_bytes(b"PK\x05\x06" + b"\x00" * 18)
+    db.add_stock(fid, ["file:data/_selftest_pack.zip"])
     cb(42, f"buy:{fid}")
     cb(42, "card:4")
     cb(42, "paid:4")
@@ -1268,6 +1476,7 @@ def selftest() -> int:
     check("файл отправлен документом", t.count("sendDocument") >= 1)
     check("склад не сожжён (файл многоразовый)", db.stock_left(fid) == 1)
     check("заказ оплачен", db.order(4)["status"] == STATUS_PAID)
+    test_zip.unlink(missing_ok=True)
 
     print("13. Промокод, реферал, источники")
     db.add_promo("TEST30", 30, 5)
@@ -1303,6 +1512,57 @@ def selftest() -> int:
     before_gallery = t.count("sendPhoto")
     cb(42, "gal")
     check("галерея присылает картинки", t.count("sendPhoto") - before_gallery >= 2)
+
+    print("15. Премиум-эмодзи и цветные кнопки")
+    cmd_text = "/icon shop 🔥"
+    bot.handle_update({"message": {"chat": {"id": 1}, "from": {"id": 1}, "text": cmd_text,
+                                   "entities": [{"type": "custom_emoji", "offset": 11, "length": 2,
+                                                 "custom_emoji_id": "5368324170671202286"}]}})
+    cb(42, "menu")
+    shown = json.dumps(t.last_markup(), ensure_ascii=False)
+    check("иконка попала на кнопку «Магазин»", "5368324170671202286" in shown)
+    check("у кнопки магазина есть цвет", '"style": "primary"' in shown)
+    msg(1, "/icon shop -")
+    cb(42, "menu")
+    check("иконка убирается",
+          "5368324170671202286" not in json.dumps(t.last_markup(), ensure_ascii=False))
+    cb(42, f"buy:{fid}")
+    new_order = db.recent_orders(1)[0]["id"]
+    cb(42, f"card:{new_order}")
+    check("«Я оплатил» зелёная",
+          '"style": "success"' in json.dumps(t.last_markup(), ensure_ascii=False))
+
+    print("16. Рассылка и отзывы в канал")
+    before = t.count("sendMessage")
+    msg(1, "/broadcast Тест рассылки")
+    check("админ видит предпросмотр", t.has_text("Предпросмотр"))
+    msg(42, "/broadcast взлом")
+    check("обычный пользователь не может", not t.has_text("взлом") or "взлом" not in t.last_text())
+    cb(1, "bc:go")
+    time.sleep(1.0)
+    check("рассылка дошла пользователям", t.has_text("Тест рассылки"))
+    config.REVIEWS_CHANNEL_ID = "-100777"
+    cb(42, "rate:1:5")
+    check("5⭐ отзыв ушёл в канал",
+          any(p.get("chat_id") == "-100777" for _, p, _ in t.calls))
+    n_ch = sum(1 for _, p, _ in t.calls if p.get("chat_id") == "-100777")
+    cb(42, "rate:1:2")
+    check("2⭐ отзыв в канал не уходит",
+          sum(1 for _, p, _ in t.calls if p.get("chat_id") == "-100777") == n_ch)
+    config.REVIEWS_CHANNEL_ID = ""
+
+    print("17. Бэкап и расширенная статистика")
+    docs_before = t.count("sendDocument")
+    msg(1, "/backup")
+    check("бэкап отправлен админу", t.count("sendDocument") == docs_before + 1)
+    name, blob, _mime = [c for c in t.calls if c[0] == "sendDocument"][-1][2]["document"]
+    check("файл бэкапа — gzip с базой SQLite",
+          name.endswith(".db.gz") and gzip.decompress(blob).startswith(b"SQLite format 3"))
+    msg(42, "/backup")
+    check("обычному пользователю бэкап недоступен", t.count("sendDocument") == docs_before + 1)
+    msg(1, "/stats")
+    check("статистика по периодам", "7 дней" in t.last_text() and "Топ товаров" in t.last_text())
+    check("в админке есть кнопка бэкапа", bool(t.markup_with("adm:backup")))
 
     print("\nИтог:", "всё работает" if ok else "есть ошибки")
     return 0 if ok else 1

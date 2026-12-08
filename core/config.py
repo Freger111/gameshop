@@ -81,3 +81,10 @@ CASHBACK_PERCENT = int(os.environ.get("CASHBACK_PERCENT", "5"))
 
 # ByPrice — магазин кодов активации (Store API, Bearer-токен)
 BYPRICE_API_TOKEN = os.environ.get("BYPRICE_API_TOKEN", "")
+
+# Канал для автопубликации хороших отзывов (-100...) и ссылка для кнопки «Отзывы»
+REVIEWS_CHANNEL_ID = os.environ.get("REVIEWS_CHANNEL_ID", "")
+REVIEWS_URL = os.environ.get("REVIEWS_URL", "")
+
+# Автобэкап базы админам в Telegram: раз в N часов (0 — выключить)
+BACKUP_HOURS = int(os.environ.get("BACKUP_HOURS", "24") or 0)

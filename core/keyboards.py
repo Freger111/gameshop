@@ -188,7 +188,10 @@ def admin_panel() -> dict:
             {"text": "🖼 Фото товаров", "callback_data": "adm:photos"},
             {"text": "🧾 Заказы", "callback_data": "adm:orders"},
         ],
-        [{"text": "📊 Статистика", "callback_data": "adm:stats"}],
+        [
+            {"text": "📊 Статистика", "callback_data": "adm:stats"},
+            {"text": "💾 Бэкап базы", "callback_data": "adm:backup"},
+        ],
         [{"text": "← Меню", "callback_data": "menu"}],
     ]}
 

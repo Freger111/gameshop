@@ -221,7 +221,7 @@ def icon_help() -> str:
         "<code>danger</code> красный, <code>-</code> убрать\n"
         "<b>/icons</b> — что настроено сейчас\n\n"
         "<b>Ключи:</b> shop, profile, reviews, support, back, search, all, my, promo, invite, "
-        "free, docs, help, buy, paid, cancel, admok, admno, а для разделов — их название "
+        "free, docs, help, buy, card, crypto, paid, cancel, admok, admno, а для разделов — их название "
         "(например <code>Fortnite</code>).\n\n"
         "Иконки видны, только если у владельца бота есть Telegram Premium."
     )

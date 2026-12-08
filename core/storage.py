@@ -152,6 +152,11 @@ class Storage:
             self.db.execute("CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)")
 
     # ---------- настройки ----------
+    def all_user_ids(self) -> list[int]:
+        with self.lock:
+            rows = self.db.execute("SELECT id FROM users").fetchall()
+        return [r["id"] for r in rows]
+
     def get_setting(self, key: str, default: str = "") -> str:
         with self.lock:
             row = self.db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
@@ -501,6 +506,42 @@ class Storage:
         return {"products": products, "stock": stock, "orders": paid["c"],
                 "revenue": paid["s"], "awaiting": awaiting, "buyers": buyers,
                 "today_orders": today["c"], "today_revenue": today["s"]}
+
+    def stats_report(self) -> dict:
+        """Подробная статистика для админа: периоды, новые пользователи, топ товаров, рейтинг."""
+        now = int(time.time())
+        out: dict = {}
+        with self.lock:
+            for name, days in (("day", 1), ("week", 7), ("month", 30)):
+                since = now - days * 86400
+                row = self.db.execute(
+                    "SELECT COUNT(*) c, COALESCE(SUM(price),0) s FROM orders"
+                    " WHERE status = ? AND created_at >= ?", (STATUS_PAID, since)).fetchone()
+                users = self.db.execute(
+                    "SELECT COUNT(*) c FROM users WHERE created_at >= ?", (since,)).fetchone()["c"]
+                out[name] = {"orders": row["c"], "revenue": row["s"], "new_users": users}
+            top = self.db.execute(
+                "SELECT p.title AS title, COUNT(*) AS c, COALESCE(SUM(o.price),0) AS s"
+                " FROM orders o JOIN products p ON p.id = o.product_id"
+                " WHERE o.status = ? AND o.created_at >= ?"
+                " GROUP BY p.id ORDER BY c DESC, s DESC LIMIT 5",
+                (STATUS_PAID, now - 30 * 86400)).fetchall()
+            rating = self.db.execute(
+                "SELECT COALESCE(AVG(rating),0) a, COUNT(*) c FROM reviews").fetchone()
+            users_total = self.db.execute("SELECT COUNT(*) c FROM users").fetchone()["c"]
+        out["top"] = [dict(r) for r in top]
+        out["rating"] = (float(rating["a"]), int(rating["c"]))
+        out["users_total"] = users_total
+        return out
+
+    def backup_to(self, dest) -> None:
+        """Целостная копия базы (SQLite backup API) — безопасно, даже пока бот работает."""
+        with self.lock:
+            target = sqlite3.connect(str(dest))
+            try:
+                self.db.backup(target)
+            finally:
+                target.close()
 
     # ---------- отзывы ----------
     def add_review(self, order_id: int, user_id: int, product_id: int,
